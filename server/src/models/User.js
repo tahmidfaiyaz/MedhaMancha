@@ -98,7 +98,7 @@ const userSchema = new mongoose.Schema(
             match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         },
 
-        passwordHash: {
+        password: {
             type: String,
             required: true,
             select: false
@@ -141,7 +141,7 @@ const userSchema = new mongoose.Schema(
 
         toJSON: {
             transform: function (doc, ret) {
-                delete ret.passwordHash;
+                delete ret.password;
                 return ret;
             }
         }
