@@ -1,95 +1,45 @@
-* {
-    box-sizing: border-box;
+@import "tailwindcss";
+
+@theme {
+    --color-brand-600: #315783;
+    --color-brand-700: #1e3a5f;
+    --color-brand-800: #152b47;
 }
 
 body {
     margin: 0;
     font-family: Arial, sans-serif;
-    background-color: #f1f5f9;
+    background: #f1f5f9;
     color: #1e293b;
 }
 
-.home-container {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-}
+/* Retain styling for our existing health component */
 
-.hero {
-    width: 100%;
-    max-width: 650px;
-    text-align: center;
-}
+@layer components {
+    .status-card {
+        @apply rounded-xl border border-slate-200
+               bg-white p-6 shadow-sm;
+    }
 
-.project-label {
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    color: #64748b;
-}
+    .status-card h2 {
+        @apply mb-3 text-xl font-semibold;
+    }
 
-h1 {
-    font-size: clamp(36px, 8vw, 52px);
-    color: #1e3a5f;
-    margin-bottom: 12px;
-}
+    .status-message {
+        @apply my-3 text-slate-600;
+    }
 
-.hero > p {
-    color: #64748b;
-    line-height: 1.6;
-}
+    .status-message.success {
+        @apply text-green-700;
+    }
 
-.status-card {
-    background-color: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 30px;
-    margin-top: 32px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-}
+    .status-message.error {
+        @apply text-red-600;
+    }
 
-.status-card h2 {
-    margin-top: 0;
-}
-
-.status-message {
-    color: #64748b;
-    line-height: 1.5;
-}
-
-.status-message.success {
-    color: #15803d;
-}
-
-.status-message.error {
-    color: #dc2626;
-}
-
-button {
-    background-color: #1e3a5f;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 14px 24px;
-    font-size: 15px;
-    cursor: pointer;
-    margin-top: 12px;
-}
-
-button:hover:not(:disabled) {
-    background-color: #315783;
-}
-
-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-footer {
-    margin-top: 40px;
-    font-size: 13px;
-    color: #64748b;
+    .status-card button {
+        @apply mt-4 rounded-lg bg-brand-700 px-5
+               py-3 text-white hover:bg-brand-800
+               disabled:opacity-50;
+    }
 }
