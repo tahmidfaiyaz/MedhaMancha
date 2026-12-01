@@ -12,8 +12,9 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
     try {
         await connectDB();
+        await require("./models/User").init();
 
-        app.listen(PORT, () => {
+        app.listen(Number(PORT), "127.0.0.1", () => {
             console.log(
                 `MedhaMancha server running on port ${PORT}`
             );

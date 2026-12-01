@@ -29,7 +29,7 @@ const runSeed = async () => {
         const databaseName = mongoose.connection.name;
 
         const allowedDatabase =
-            /^medhamancha(?:_m[1-4])?_dev$/;
+            /^medhamancha(?:_m[1-4])?_demo_dev$/;
 
         if (!allowedDatabase.test(databaseName)) {
             throw new Error(
@@ -40,15 +40,18 @@ const runSeed = async () => {
         const User = require("../src/models/User");
         const Subject = require("../src/models/Subject");
         const Chapter = require("../src/models/Chapter");
+        const Question = require("../src/models/Question");
 
         const seedSubjects = require("./subjects.seed");
         const seedChapters = require("./chapters.seed");
         const seedUsers = require("./users.seed");
+        const seedQuestions = require("./questions.seed");
 
         await Promise.all([
             User.init(),
             Subject.init(),
-            Chapter.init()
+            Chapter.init(),
+            Question.init()
         ]);
 
         const subjects = await seedSubjects();
@@ -56,6 +59,7 @@ const runSeed = async () => {
         await seedChapters(subjects);
 
         await seedUsers(subjects);
+        await seedQuestions(subjects);
 
         console.log(
             "MedhaMancha seeding completed successfully"

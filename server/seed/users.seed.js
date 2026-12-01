@@ -1,5 +1,3 @@
-const bcrypt = require("bcrypt");
-
 const User = require("../src/models/User");
 const ROLES = require("../src/constants/roles");
 
@@ -20,9 +18,12 @@ const seedUsers = async (subjects) => {
     const createUserIfMissing = async (data) => {
         const existingUser = await User.findOne({
             email: data.email
-        });
+        }).select("+password");
 
         if (existingUser) {
+            if (!existingUser.password) {
+                throw new Error("Existing account has no demo password; use a fresh demo database");
+            }
             if (existingUser.role !== data.role) {
                 throw new Error(
                     `Seed account role conflict: ${data.email}`
@@ -36,14 +37,9 @@ const seedUsers = async (subjects) => {
             return existingUser;
         }
 
-        const passwordHash = await bcrypt.hash(
-            password,
-            12
-        );
-
         const user = await User.create({
             ...data,
-            passwordHash
+            password
         });
 
         console.log(

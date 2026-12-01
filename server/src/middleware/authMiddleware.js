@@ -1,69 +1,24 @@
-const mongoose = require("mongoose");
-
 const User = require("../models/User");
 const ROLES = require("../constants/roles");
+const { getSessionUserId } = require("../utils/session");
 
-const {
-    COOKIE_NAME
-} = require("../config/authConfig");
-
-const {
-    verifyToken
-} = require("../utils/token");
-
-// Verify authentication
 const requireAuth = async (req, res, next) => {
     try {
-        const token = req.cookies?.[COOKIE_NAME];
-
-        if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: "Authentication required"
-            });
+        const userId = getSessionUserId(req);
+        if (!userId) {
+            return res.status(401).json({ success: false, message: "Authentication required" });
         }
 
-        let decoded;
-
-        try {
-            decoded = verifyToken(token);
-        } catch (error) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid or expired session"
-            });
-        }
-
-        if (
-            !decoded ||
-            !mongoose.isObjectIdOrHexString(decoded.sub)
-        ) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid session"
-            });
-        }
-
-        const user = await User.findById(decoded.sub);
-
+        const user = await User.findById(userId);
         if (!user) {
-            return res.status(401).json({
-                success: false,
-                message: "User no longer exists"
-            });
+            return res.status(401).json({ success: false, message: "User no longer exists" });
         }
-
         if (user.accountStatus !== "active") {
-            return res.status(403).json({
-                success: false,
-                message: "Account is unavailable"
-            });
+            return res.status(403).json({ success: false, message: "Account is unavailable" });
         }
 
         req.user = user;
-
         next();
-
     } catch (error) {
         next(error);
     }
