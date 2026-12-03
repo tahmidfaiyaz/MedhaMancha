@@ -1,6 +1,8 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const healthRoutes = require("./routes/healthRoutes");
 const subjectRoutes = require("./routes/subjectRoutes");
@@ -8,57 +10,50 @@ const chapterRoutes = require("./routes/chapterRoutes");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 
-const csrfProtection =
-    require("./middleware/csrfMiddleware");
-
-const {
-    notFound,
-    errorHandler
-} = require("./middleware/errorMiddleware");
+const csrfProtection = require("./middleware/csrfMiddleware");
+const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const app = express();
 
-// Security headers
-app.use(
-    helmet({
-        strictTransportSecurity:
-            process.env.NODE_ENV === "production"
-    })
-);
+// Apply the existing HTTP security headers.
+app.use(helmet({
+    strictTransportSecurity: process.env.NODE_ENV === "production"
+}));
 
-// Parse incoming JSON
-app.use(express.json());
+// Allow local PDF/image data URLs within the feature upload limits.
+app.use(express.json({ limit: "4mb" }));
 
-// Parse incoming cookies
+// Parse the session cookie from the browser.
 app.use(cookieParser());
-
-// Health check
 app.use("/health", healthRoutes);
 
-// Protect state-changing API requests
+// Keep existing request protection for every API, including Module 1.
 app.use("/api/v1", csrfProtection);
 
-// Prevent caching of authentication responses
-app.use(
-    ["/api/v1/auth", "/api/v1/users"],
-    (req, res, next) => {
-        res.set("Cache-Control", "no-store");
-        next();
-    }
-);
+app.use(["/api/v1/auth", "/api/v1/users"], (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 
-// Shared academic APIs
+// Existing shared routes are unchanged.
 app.use("/api/v1/subjects", subjectRoutes);
 app.use("/api/v1/chapters", chapterRoutes);
-
-// Authentication and profile APIs
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
 
-// Unknown routes
-app.use(notFound);
+// Module 1 feature registration
+// Load only the routers that have been copied into the project.
+// This allows every member to run their own features independently.
+for (const member of [1, 2, 3, 4]) {
+    const file = path.join(__dirname, "routes", `member${member}Routes.js`);
 
-// Centralized error handling
+    if (fs.existsSync(file)) {
+        app.use("/api/v1", require(file));
+    }
+}
+
+// Keep these last so they do not intercept valid feature requests.
+app.use(notFound);
 app.use(errorHandler);
 
 module.exports = app;
