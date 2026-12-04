@@ -38,9 +38,11 @@ function scoreAttempt(questions, answers, rules) {
 function publicAttempt(attempt) {
     const value =
         typeof attempt.toObject === "function" ? attempt.toObject() : attempt;
-    if (value.status !== "in_progress") return value;
+    const focusWarningLevel = focusWarning(value.blurCount || 0);
+    if (value.status !== "in_progress") return { ...value, focusWarningLevel };
     return {
         ...value,
+        focusWarningLevel,
         questionSnapshots: value.questionSnapshots.map(
             ({
                 questionId,
@@ -63,7 +65,18 @@ function publicAttempt(attempt) {
     };
 }
 
+// Simple warning levels for focus changes. They do not affect exam scores.
+const FOCUS_WARNING_THRESHOLD = 3;
+const FOCUS_SEVERE_THRESHOLD = 5;
+
+function focusWarning(blurCount) {
+    if (blurCount >= FOCUS_SEVERE_THRESHOLD) return "severe";
+    if (blurCount >= FOCUS_WARNING_THRESHOLD) return "warning";
+    return "none";
+}
+
 module.exports = {
     scoreAttempt,
     publicAttempt,
+    focusWarning,
 };

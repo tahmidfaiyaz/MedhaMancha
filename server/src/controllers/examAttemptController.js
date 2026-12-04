@@ -64,11 +64,8 @@ const list = route(async (req, res) => {
     for (const attempt of pending) await finalize(attempt);
     ok(
         res,
-        (
-            await Attempt.find({ userId: req.user._id }).select(
-                "-questionSnapshots -answers",
-            )
-        )
+        await Attempt.find({ userId: req.user._id })
+            .select("-questionSnapshots -answers")
             .sort({ createdAt: -1 })
             .limit(100)
             .lean(),
@@ -141,6 +138,9 @@ const event = route(async (req, res) => {
         { $inc: { blurCount: 1 } },
         { new: true },
     );
+
+    check(saved, 409, "Attempt changed or time expired; reload");
+    ok(res, publicAttempt(saved), "Focus change recorded");
 });
 
 // Finalize the current student's attempt and return the result

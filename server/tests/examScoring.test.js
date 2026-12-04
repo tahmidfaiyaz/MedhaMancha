@@ -2,7 +2,11 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { scoreAttempt, publicAttempt } = require("../src/services/examScoring");
+const {
+    scoreAttempt,
+    publicAttempt,
+    focusWarning,
+} = require("../src/services/examScoring");
 
 const questions = [
     {
@@ -73,4 +77,12 @@ test("negative score and zero penalty are suppored", () => {
         }).score,
         0,
     );
+});
+
+test("uses warning thresholds without changing the score", () => {
+    assert.equal(focusWarning(0), "none");
+    assert.equal(focusWarning(2), "none");
+    assert.equal(focusWarning(3), "warning");
+    assert.equal(focusWarning(4), "warning");
+    assert.equal(focusWarning(5), "severe");
 });

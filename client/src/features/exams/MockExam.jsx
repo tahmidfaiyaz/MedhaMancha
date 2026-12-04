@@ -13,6 +13,7 @@ import {
     Button,
     request,
     get,
+    Alert,
 } from "../module1Shared";
 
 export function MockExam() {
@@ -241,6 +242,15 @@ export function ExamSession() {
         }, "Answer saved");
         actionRef.current = false;
     }
+
+    function focusWarningText(level) {
+        if (level === "severe")
+            return "Severe warning: 5 or more focus changes detected.";
+        if (level === "warning")
+            return "Warning: 3 or more focus changes detected.";
+        return "";
+    }
+
     return (
         <Page title={attempt?.title || "Mock exam"}>
             <Feedback action={action} />
@@ -261,6 +271,11 @@ export function ExamSession() {
                             not proof of cheating. Answers are saved after
                             selection.
                         </p>
+                        <Alert
+                            message={focusWarningText(
+                                attempt.focusWarningLevel,
+                            )}
+                        />
                     </Panel>
                     {attempt.questionSnapshots.map((question, i) => {
                         const selected = attempt.answers.find(

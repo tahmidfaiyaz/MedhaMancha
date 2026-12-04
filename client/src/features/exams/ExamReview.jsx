@@ -10,6 +10,7 @@ import {
     Button,
     useAction,
     request,
+    Alert,
 } from "../module1Shared";
 
 export function ExamHistory() {
@@ -69,6 +70,9 @@ export function ExamReview() {
                             Penalty per wrong answer:{" "}
                             {a.markingRules.negativeMark} · {a.status}
                         </p>
+                        <Alert
+                            message={focusWarningText(a.focusWarningLevel)}
+                        />
                     </Panel>
                     {a.questionSnapshots.map((q, i) => {
                         const answer = a.answers.find(
@@ -153,4 +157,12 @@ export function ExamReview() {
             </Link>
         </Page>
     );
+}
+
+function focusWarningText(level) {
+    if (level === "severe")
+        return "Severe warning: 5 or more focus changes detected.";
+    if (level === "warning")
+        return "Warning: 3 or more focus changes detected.";
+    return "";
 }
