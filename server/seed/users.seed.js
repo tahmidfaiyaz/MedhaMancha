@@ -30,10 +30,7 @@ const seedUsers = async (subjects) => {
                 );
             }
 
-            console.log(
-                `User already exists: ${data.email}`
-            );
-
+            console.log(`User already exists: ${data.email}`);
             return existingUser;
         }
 
@@ -42,10 +39,7 @@ const seedUsers = async (subjects) => {
             password
         });
 
-        console.log(
-            `Created user: ${user.email}`
-        );
-
+        console.log(`Created user: ${user.email}`);
         return user;
     };
 
@@ -56,33 +50,33 @@ const seedUsers = async (subjects) => {
         emailVerified: true
     });
 
-    const physics = subjects["HSC:physics-1"];
+    const allSubjectIds = Object.values(subjects).map((s) => s._id);
 
-    if (!physics) {
-        throw new Error("Physics subject is missing");
-    }
-
-    await createUserIfMissing({
+    const educator = await createUserIfMissing({
         name: "Demo Educator",
         email: "educator@example.test",
         role: ROLES.EDUCATOR,
         emailVerified: true,
-
         educatorProfile: {
             institution: "Demo College",
-            subjectIds: [physics._id],
+            subjectIds: allSubjectIds,
             verificationStatus: "verified",
             verifiedBy: admin._id,
             verifiedAt: new Date()
         }
     });
 
+    // Update existing educator's subjectIds if re-seeding an existing database
+    if (educator.educatorProfile) {
+        educator.educatorProfile.subjectIds = allSubjectIds;
+        await educator.save();
+    }
+
     await createUserIfMissing({
         name: "Demo Student",
         email: "student@example.test",
         role: ROLES.STUDENT,
         emailVerified: true,
-
         academicProfile: {
             boardCode: "dhaka",
             level: "HSC",
