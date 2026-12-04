@@ -64,6 +64,6 @@ function publicAttempt(attempt) {
 }
 
 module.exports = {
-    soreAttempt,
+    scoreAttempt,
     publicAttempt,
 };

@@ -1,6 +1,6 @@
 // Offline tests for marking rules and answer-key protection
 
-const test = require("note:test");
+const test = require("node:test");
 const assert = require("node:assert/strict");
 const { scoreAttempt, publicAttempt } = require("../src/services/examScoring");
 
