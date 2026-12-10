@@ -12,7 +12,6 @@ const chapterData = [
             { name: "Vector Components" }
         ]
     },
-
     {
         subjectKey: "HSC:physics-1",
         name: "Newtonian Mechanics",
@@ -24,7 +23,6 @@ const chapterData = [
             { name: "Momentum" }
         ]
     },
-
     {
         subjectKey: "SSC:mathematics",
         name: "Real Numbers",
@@ -41,11 +39,8 @@ const chapterData = [
 const seedChapters = async (subjects) => {
     for (const data of chapterData) {
         const subject = subjects[data.subjectKey];
-
         if (!subject) {
-            throw new Error(
-                `Subject not found: ${data.subjectKey}`
-            );
+            throw new Error(`Subject not found: ${data.subjectKey}`);
         }
 
         const existingChapter = await Chapter.findOne({
@@ -53,25 +48,31 @@ const seedChapters = async (subjects) => {
             chapterNumber: data.chapterNumber
         });
 
-        if (existingChapter) {
-            console.log(
-                `Chapter already exists: ${data.name}`
-            );
-
-            continue;
+        if (!existingChapter) {
+            await Chapter.create({
+                subjectId: subject._id,
+                name: data.name,
+                chapterNumber: data.chapterNumber,
+                description: data.description,
+                subtopics: data.subtopics
+            });
+            console.log(`Created chapter: ${data.name}`);
         }
+    }
 
-        await Chapter.create({
-            subjectId: subject._id,
-            name: data.name,
-            chapterNumber: data.chapterNumber,
-            description: data.description,
-            subtopics: data.subtopics
-        });
-
-        console.log(
-            `Created chapter: ${data.name}`
-        );
+    // Ensure every seeded subject has at least a Chapter 1 so Study Materials can be uploaded
+    for (const [key, subject] of Object.entries(subjects)) {
+        const hasAnyChapter = await Chapter.exists({ subjectId: subject._id });
+        if (!hasAnyChapter) {
+            await Chapter.create({
+                subjectId: subject._id,
+                name: `Chapter 1: Introduction to ${subject.name}`,
+                chapterNumber: 1,
+                description: `Core concepts of ${subject.name}`,
+                subtopics: [{ name: "Overview & Fundamentals" }]
+            });
+            console.log(`Created default chapter for: ${key}`);
+        }
     }
 };
 
