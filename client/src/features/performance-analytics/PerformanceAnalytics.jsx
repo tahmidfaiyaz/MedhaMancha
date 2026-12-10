@@ -117,7 +117,7 @@ export default function PerformanceAnalytics() {
                 <p className="text-sm text-slate-500">
                     Each dot is one finished mock test. Dashed lines mark the
                     weak ({data.thresholds.weak}%) and strong (
-                    {data.threshold.strong}%) levels.
+                    {data.thresholds.strong}%) levels.
                 </p>
             </Panel>
 
@@ -130,7 +130,7 @@ export default function PerformanceAnalytics() {
                 <h2 className="text-xl font-semibold">
                     Revision recommendations
                 </h2>
-                <Recommendations items={data.recommendations} />
+                <Recommendation items={data.recommendations} />
             </Panel>
         </Page>
     );

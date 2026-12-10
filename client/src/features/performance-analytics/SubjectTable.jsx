@@ -1,7 +1,5 @@
 // Tables of all practised subjects, weakest first, with accuracy bars and labels.
 
-import { subject } from "../../../../server/src/utils/module1";
-
 const STATUS = {
     weak: { label: "Weak", style: "bg-red-100 text-red-800" },
     average: { label: "Needs practice", style: "bg-amber-100 text-amber-800" },
@@ -31,7 +29,7 @@ export default function SubjectTable({ subjects }) {
                 </thead>
 
                 <tbody>
-                    {subjects.map((subjet, index) => (
+                    {subjects.map((subject, index) => (
                         <tr
                             key={subject.subjectId}
                             className={
