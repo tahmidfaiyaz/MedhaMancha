@@ -3,9 +3,14 @@ const router = require("express").Router();
 const { requireAuth, requireRoles } = require("../middleware/authMiddleware");
 const exam = require("../controllers/examController");
 const attempt = require("../controllers/examAttemptController");
+const analytics = require("../controllers/analyticsController");
 
 // Apply authorization middleware to the matching routes
-router.use(["/exams", "/exam-attempts"], requireAuth, requireRoles("student"));
+router.use(
+    ["/exams", "/exam-attempts", "/analytics"],
+    requireAuth,
+    requireRoles("student"),
+);
 
 // Exam config routes
 
@@ -28,5 +33,9 @@ router.post("/exam-attempts/:id/events", attempt.event); // record a focus chang
 router.post("/exam-attempts/:id/submit", attempt.submit); // submit exam
 
 router.get("/exam-attempts/:id/result", attempt.result); // get exam result
+
+// Performance analytics routes
+
+router.get("/analytics/me", analytics.summary); // get the student's subject performance analytics
 
 module.exports = router;
