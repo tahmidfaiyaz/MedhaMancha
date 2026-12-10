@@ -37,7 +37,7 @@ export default function PerformanceAnalytics() {
         );
     }
 
-    if (data.overflow.totalTests === 0) {
+    if (data.overview.totalTests === 0) {
         return (
             <Page title="Subject performance analytics">
                 <Panel>
