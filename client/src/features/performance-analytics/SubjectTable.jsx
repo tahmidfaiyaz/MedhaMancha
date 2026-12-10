@@ -1,4 +1,4 @@
-// Tables of all practised subjects, weakest first, with accuracy bars and labels.
+// Table of all practised subjects, weakest first, with accuracy bars and labels.
 
 const STATUS = {
     weak: { label: "Weak", style: "bg-red-100 text-red-800" },
@@ -27,7 +27,6 @@ export default function SubjectTable({ subjects }) {
                         <th className="py-2">Status</th>
                     </tr>
                 </thead>
-
                 <tbody>
                     {subjects.map((subject, index) => (
                         <tr
@@ -56,10 +55,13 @@ export default function SubjectTable({ subjects }) {
                                                 width: `${subject.averageAccuracy}%`,
                                                 backgroundColor: subject.color,
                                             }}
-                                        ></div>
-                                        {subject.averageAccuracy}%
+                                        />
                                     </div>
+                                    {subject.averageAccuracy}%
                                 </div>
+                            </td>
+                            <td className="py-3 pr-4">
+                                {subject.latestAccuracy}%
                             </td>
                             <td className="py-3 pr-4">
                                 {TREND[subject.trend]}
@@ -69,7 +71,7 @@ export default function SubjectTable({ subjects }) {
                             <td className="py-3">
                                 <span
                                     className={
-                                        "rounded-full px-3 py-1 text-xs font-semibold" +
+                                        "rounded-full px-3 py-1 text-xs font-semibold " +
                                         STATUS[subject.status].style
                                     }
                                 >

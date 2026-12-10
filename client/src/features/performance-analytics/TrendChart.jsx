@@ -33,39 +33,65 @@ export default function TrendChart({ points, subjects, thresholds }) {
     });
 
     return (
-        <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={rows} margin={{ top: 10, right: 20, left: 0 }}>
-                <CartesianGrid stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="test" tick={{ fontSize: 2 }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12 }} />
-                <Tooltip
-                    formatter={(value) => `${value}%`}
-                    labelFormatter={(label, payload) =>
-                        `${label} · ${payload[0]?.payload.date ?? ""}`
-                    }
-                />
-                <Legend
-                    formatter={(name) => (
-                        <span className="text-slate-700">{name}</span>
-                    )}
-                />
-                <ReferenceLine
-                    y={thresholds.weak}
-                    stroke="#94a3b8"
-                    strokeDasharray="4 4"
-                />
-                {subjects.map((subject) => (
-                    <Line
-                        key={subject.subjectId}
-                        dataKey={subject.subjectId}
-                        name={subject.subjectName}
-                        stroke={subject.color}
-                        strokeWidth={2}
-                        dot={{ r: 4 }}
-                        connectNulls
+        <div className="w-full">
+            <ResponsiveContainer width="100%" height={350}>
+                <LineChart
+                    data={rows}
+                    margin={{ top: 10, right: 20, left: 10 }}
+                >
+                    <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="test" height={35} tick={{ fontSize: 12 }} />
+                    <YAxis
+                        domain={[0, 100]}
+                        unit="%"
+                        width={55}
+                        tick={{ fontSize: 12 }}
+                        label={{
+                            value: "Accuracy (%)",
+                            angle: -90,
+                            position: "insideLeft",
+                        }}
                     />
-                ))}
-            </LineChart>
-        </ResponsiveContainer>
+                    <Tooltip
+                        formatter={(value) => `${value}%`}
+                        labelFormatter={(label, payload) =>
+                            `${label} · ${payload[0]?.payload.date ?? ""}`
+                        }
+                    />
+                    <Legend
+                        verticalAlign="top"
+                        align="right"
+                        height={28}
+                        formatter={(name) => (
+                            <span className="text-slate-700">{name}</span>
+                        )}
+                    />
+                    <ReferenceLine
+                        y={thresholds.weak}
+                        stroke="#94a3b8"
+                        strokeDasharray="4 4"
+                    />
+                    <ReferenceLine
+                        y={thresholds.strong}
+                        stroke="#94a3b8"
+                        strokeDasharray="4 4"
+                    />
+                    {subjects.map((subject) => (
+                        <Line
+                            key={subject.subjectId}
+                            dataKey={subject.subjectId}
+                            name={subject.subjectName}
+                            stroke={subject.color}
+                            strokeWidth={2}
+                            dot={{ r: 4 }}
+                            connectNulls
+                        />
+                    ))}
+                </LineChart>
+            </ResponsiveContainer>
+            <p className="mt-1 text-center text-sm font-medium text-slate-600">
+                Mock test
+            </p>
+        </div>
     );
 }
