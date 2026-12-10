@@ -24,7 +24,7 @@ function subjectOf(attempt) {
 
 // Label an accuracy value as weak, average or strong.
 function statusOf(accuracy) {
-    if (accuracy < WEAK_BELLOW) return "weak";
+    if (accuracy < WEAK_BELOW) return "weak";
     if (accuracy < STRONG_FROM) return "average";
     return "strong";
 }
