@@ -1,0 +1,11 @@
+{
+  "SSC": {"Mathematics": ["Algebra", "Geometry"], "English": ["Grammar", "Writing"], "Bangla": [], "Physics": ["Motion", "Force"], "Chemistry": [], "Biology": [], "Higher Mathematics": [], "Accounting": [], "ICT": []},
+  "HSC": {"Physics 1st Paper": ["Vectors", "Newtonian Mechanics"], "Physics 2nd Paper": [], "Chemistry 1st Paper": [], "Chemistry 2nd Paper": [], "Higher Mathematics 1st Paper": [], "Higher Mathematics 2nd Paper": [], "Biology 1st Paper": [], "Biology 2nd Paper": [], "Bangla": [], "English": [], "ICT": [], "Accounting": [], "Economics": []},
+  "IAL": {"Physics": ["Mechanics", "Waves", "Electric Fields"], "Chemistry": ["Atomic Structure", "Organic Chemistry"], "Biology": [], "Pure Mathematics": ["Differentiation", "Integration"], "Mechanics": [], "Statistics": [], "Economics": [], "Business": []},
+  "IGCSE": {"Mathematics": ["Algebra", "Geometry"], "Physics": ["Motion", "Electricity"], "Chemistry": [], "Biology": [], "English Language": [], "Computer Science": [], "Business Studies": [], "Economics": []},
+  "SAT": {"Math": ["Algebra", "Advanced Math", "Problem Solving and Data Analysis", "Geometry and Trigonometry"], "Reading and Writing": ["Information and Ideas", "Craft and Structure", "Expression of Ideas", "Standard English Conventions"]},
+  "IELTS": {"Reading": ["Skimming", "Scanning"], "Writing": ["Task 1", "Task 2"], "Listening": [], "Speaking": ["Part 1", "Part 2", "Part 3"]},
+  "TOEFL": {"Reading": [], "Writing": [], "Listening": [], "Speaking": []},
+  "GRE": {"Verbal Reasoning": [], "Quantitative Reasoning": [], "Analytical Writing": []},
+  "PTE": {"Speaking": [], "Writing": [], "Reading": [], "Listening": []}
+}

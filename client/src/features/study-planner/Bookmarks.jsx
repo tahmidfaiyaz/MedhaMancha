@@ -1,7 +1,6 @@
 // Find and save resources to the current student’s private collection.
 
 import { useState } from "react";
-import { Link } from "react-router";
 import {
     Page,
     Panel,
@@ -15,10 +14,12 @@ import {
     Feedback,
     Button,
     request,
-    hasMember
+    hasMember,
+    openPdf
 } from "../module1Shared";
 
 export default function Bookmarks() {
+    const [filter, setFilter] = useState("");
     const [type, setType] = useState("question");
     const [q, setQ] = useState("");
     const [targetId, setTargetId] = useState("");
@@ -45,6 +46,7 @@ export default function Bookmarks() {
         });
     }
     return <Page title="My bookmarks">
+        <details className="rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">Add bookmark manually (optional)</summary>
         <Panel>
             <form className="space-y-4" onSubmit={save}>
                 <Field
@@ -79,16 +81,17 @@ export default function Bookmarks() {
                 />
                 <Button loading={action.busy} type="submit">Save bookmark</Button>
             </form>
-        </Panel>
+        </Panel></details>
+        <Panel><Field label="Filter saved bookmarks" options={choices(["question", "formula", "studyMaterial"])} value={filter} onChange={setFilter}/></Panel>
         <Feedback action={action} error={list.error || targets.error} />
-        {(list.data || []).map(item => <Panel key={item._id}>
+        {(list.data || []).filter(item => !filter || item.targetType === filter).map(item => <Panel key={item._id}>
             <h2 className="font-semibold">{item.title}</h2>
             <p className="text-sm text-slate-500">{item.targetType}</p>
             <p>{item.personalNote}</p>
             {item.target && <>
                 <p className="whitespace-pre-wrap">{item.target.expression || item.target.description || item.target.explanation}</p>
                 {item.targetType === "question" && <p>Correct option: {item.target.correctOptionKey || "See explanation"}</p>}
-                {item.targetType === "studyMaterial" && hasMember(1) && <Link className="text-brand-700 underline" to="/study-materials">Open study materials</Link>}
+                {item.targetType === "studyMaterial" && hasMember(1) && <Button onClick={() => action.run(() => openPdf(`/study-materials/${item.targetId}/file`), "PDF opened")}>Open saved PDF</Button>}
             </>}
             <Button disabled={action.busy} onClick={() => action.run(async () => {
                 await request("delete", `/bookmarks/${item._id}`);
