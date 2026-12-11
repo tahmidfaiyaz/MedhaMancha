@@ -54,4 +54,6 @@ router.patch("/material-revisions/:id/review", requireRoles("admin"), revisions.
 
 router.post("/material-revisions/:id/apply", requireRoles("admin"), revisions.apply);
 
+router.use("/notifications", requireAuth, requireRoles("student"), require("./notificationRoutes"));
+
 module.exports = router;
