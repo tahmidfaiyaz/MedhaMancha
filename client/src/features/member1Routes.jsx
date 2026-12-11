@@ -2,6 +2,9 @@
 
 import StudyMaterials from "./study-materials/StudyMaterials";
 import PastPapers from "./past-papers/PastPapers";
+import CQPractice from "./cq-practice/CQPractice";
+import CQSession from "./cq-practice/CQSession";
+import CQEditor from "./cq-practice/CQEditor";
 
 export default [
     {
@@ -41,5 +44,32 @@ export default [
         title: "Past paper approvals",
         roles: ["admin"],
         Component: PastPapers
+    },
+    // Module 2: Board-standard CQ self-evaluation guide
+    {
+        path: "/cq-practice",
+        title: "CQ self-evaluation",
+        roles: ["student"],
+        Component: CQPractice
+    },
+    {
+        path: "/cq-practice/attempts/:id",
+        title: "CQ attempt",
+        roles: ["student"],
+        hidden: true,
+        Component: CQSession
+    },
+    {
+        path: "/educator/cq-questions",
+        title: "CQ question bank",
+        roles: ["educator"],
+        verified: true,
+        Component: CQEditor
+    },
+    {
+        path: "/admin/cq-questions",
+        title: "CQ approvals",
+        roles: ["admin"],
+        Component: CQEditor
     }
 ];
