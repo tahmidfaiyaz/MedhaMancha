@@ -164,7 +164,7 @@ function buildAnalytics(attempts) {
                 ...subjectOf(list[0]),
                 testsTaken: list.length,
                 averageAccuracy,
-                latestAccuracy: accuracies[accuracies.lenght - 1],
+                latestAccuracy: accuracies[accuracies.length - 1],
                 ...trendOf(accuracies),
                 status: statusOf(averageAccuracy),
             };
