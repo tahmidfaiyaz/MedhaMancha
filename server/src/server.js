@@ -13,6 +13,8 @@ const startServer = async () => {
     try {
         await connectDB();
         await require("./models/User").init();
+        await require("./models/Notification").init();
+        require("./services/notificationScheduler").start();
 
         app.listen(Number(PORT), "127.0.0.1", () => {
             console.log(
