@@ -25,6 +25,7 @@ const schema = new mongoose.Schema({
         default: "not_started"
     },
     // Mastery state of individual subtopics.
+    reviewedFormulaIds: [{ type: O, ref: "Formula" }],
     subtopicProgress: [{
         _id: false,
         // Optional ID of a subtopic within the selected chapter.

@@ -1,5 +1,6 @@
 // Set study goals and display the remaining pace and progress.
 
+import PersonalTracks from "./PersonalTracks";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import {
@@ -24,6 +25,7 @@ export default function StudyPlan() {
         group: user.academicProfile.group
     }));
     const chapters = useData("/chapters");
+    const [sessionOpen, setSessionOpen] = useState(false);
     const [title, setTitle] = useState("My exam preparation");
     const [date, setDate] = useState("");
     const [minutes, setMinutes] = useState("60");
@@ -33,9 +35,9 @@ export default function StudyPlan() {
     useEffect(() => {
         if (plan.data) {
             setTitle(plan.data.title);
-            setDate(plan.data.examTargetDate.slice(0, 10));
+            setDate(plan.data.examTargetDate?.slice(0, 10) || "");
             setMinutes(String(plan.data.dailyStudyMinutes));
-            setSelected(plan.data.targetChapterIds.map(c => c._id));
+            setSelected((plan.data.targetChapterIds || []).filter(Boolean).map(c => c._id));
         }
     }, [plan.data]);
     const today = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -56,6 +58,11 @@ export default function StudyPlan() {
         });
     }
     return <Page title="Personalized study plan">
+        <PersonalTracks onSessionChange={open => {
+            setSessionOpen(open);
+            if (!open) { plan.reload(); progress.reload(); }
+        }}/>
+        {!sessionOpen && <details className="rounded-xl border bg-white p-4 space-y-3"><summary className="cursor-pointer font-semibold">Legacy chapter plan (optional)</summary>
         <Panel>
             <div className="grid gap-4 sm:grid-cols-3">
                 <div>
@@ -119,5 +126,6 @@ export default function StudyPlan() {
             <p>{days !== null && days > 0 ? `Review about ${Math.ceil((selected.length - completed) / days)} unfinished chapter(s) per day over the remaining ${days} day(s).` : "Choose a future exam date to see a suggested pace."}</p>
             <Link className="primary-link" to="/syllabus-checklist">Update syllabus progress</Link>
         </Panel>
+        </details>}
     </Page>;
 }
