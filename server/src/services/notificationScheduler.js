@@ -87,7 +87,7 @@ async function sendDueEmail(now) {
         $or: [{ emailRetryAt: null }, { emailRetryAt: { $lte: now } }]
     }).sort({ dueAt: 1 }).limit(25);
     for (const alert of due) {
-        const user = await User.findOne({ _id: alert.userId, role: "student", accountStatus: "active", emailVerified: true }).select("email").lean();
+        const user = await User.findOne({ _id: alert.userId, role: "student", accountStatus: "active"}).select("email").lean();
         if (!user) {
             await alert.updateOne({ emailRetryAt: new Date(now.getTime() + 24 * 60 * 60 * 1000) });
             continue;
