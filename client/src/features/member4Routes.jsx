@@ -7,7 +7,9 @@ import MaterialRevisions from "./educator/MaterialRevisions";
 
 import Notifications from "./notifications/Notifications";
 
+import PromoCodes from "./promos/PromoCodes";
 export default [
+    { path: "/admin/promo-codes", title: "Promo codes & vouchers", roles: ["admin"], Component: PromoCodes },
     { path: "/student/notifications", title: "Notifications", roles: ["student"], Component: Notifications },
     {
         path: "/educator/questions",
