@@ -18,7 +18,7 @@ const percent = (correct, total) =>
 function subjectOf(attempt) {
     return {
         subjectId: String(attempt.subjectId?._id ?? "unknown"),
-        subjectName: attempt.subjectId?.name ?? "Unknwon subject",
+        subjectName: attempt.subjectId?.name ?? "Unknown subject",
     };
 }
 
