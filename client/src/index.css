@@ -21,4 +21,24 @@ body {
     .primary-link {
         @apply inline-block rounded-lg bg-brand-700 px-6 py-3 font-semibold text-white hover:bg-brand-800;
     }
+
+    /* MedhaBot answers: Tailwind removes default list and heading styles, so add them back */
+    .bot-answer {
+        @apply space-y-3 leading-relaxed;
+    }
+    .bot-answer :is(h1, h2, h3, h4) {
+        @apply font-bold text-brand-700;
+    }
+    .bot-answer ol {
+        @apply list-decimal space-y-2 pl-6;
+    }
+    .bot-answer ul {
+        @apply list-disc space-y-1 pl-6;
+    }
+    .bot-answer code {
+        @apply rounded bg-slate-200 px-1;
+    }
+    .bot-answer pre {
+        @apply overflow-x-auto rounded bg-slate-200 p-3;
+    }
 }
