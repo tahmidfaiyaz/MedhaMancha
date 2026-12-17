@@ -41,7 +41,7 @@ const targets = route(async (req, res) => {
     const type = choice(req.query.targetType, types);
     const f = {
         status: "published",
-        chapterId: { $in: await allowedChapters(req.user) }
+        ...(type === "studyMaterial" ? {} : { chapterId: { $in: await allowedChapters(req.user) } })
     };
     if (req.query.q)
         f[type === "question" ? "stem" : "title"] = search(req.query.q);
@@ -74,7 +74,7 @@ const list = route(async (req, res) => {
         const target = await Model.findOne({
             _id: record.targetId,
             status: "published",
-            chapterId: { $in: chapters }
+            ...(record.targetType === "studyMaterial" ? {} : { chapterId: { $in: chapters } })
         }).select("stem title expression explanation correctOptionKey options description format chapterId").lean();
         return {
             ...record,
@@ -92,14 +92,15 @@ const create = route(async (req, res) => {
     check(await model(targetType).exists({
         _id: targetId,
         status: "published",
-        chapterId: { $in: await allowedChapters(req.user) }
+        ...(targetType === "studyMaterial" ? {} : { chapterId: { $in: await allowedChapters(req.user) } })
     }), 404, "Published content not found");
-    const personalNote = text(req.body.personalNote || "", 500, false);
+    const patch = {};
+    if (req.body.personalNote !== undefined) patch.personalNote = text(req.body.personalNote, 500, false);
     const item = await Bookmark.findOneAndUpdate({
         userId: req.user._id,
         targetType,
         targetId
-    }, { $set: { personalNote } }, {
+    }, { $set: patch }, {
         upsert: true,
         new: true,
         runValidators: true
