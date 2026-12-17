@@ -56,4 +56,5 @@ router.post("/material-revisions/:id/apply", requireRoles("admin"), revisions.ap
 
 router.use("/notifications", requireAuth, requireRoles("student"), require("./notificationRoutes"));
 
+router.use(require("./promoRoutes"));
 module.exports = router;
