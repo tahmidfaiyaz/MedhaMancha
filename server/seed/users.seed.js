@@ -11,23 +11,23 @@ const seedUsers = async (subjects) => {
     ) {
         throw new Error(
             "SEED_PASSWORD must have at least 10 characters " +
-            "and at most 72 UTF-8 bytes"
+                "and at most 72 UTF-8 bytes",
         );
     }
 
     const createUserIfMissing = async (data) => {
         const existingUser = await User.findOne({
-            email: data.email
+            email: data.email,
         }).select("+password");
 
         if (existingUser) {
             if (!existingUser.password) {
-                throw new Error("Existing account has no demo password; use a fresh demo database");
+                throw new Error(
+                    "Existing account has no demo password; use a fresh demo database",
+                );
             }
             if (existingUser.role !== data.role) {
-                throw new Error(
-                    `Seed account role conflict: ${data.email}`
-                );
+                throw new Error(`Seed account role conflict: ${data.email}`);
             }
 
             console.log(`User already exists: ${data.email}`);
@@ -36,7 +36,7 @@ const seedUsers = async (subjects) => {
 
         const user = await User.create({
             ...data,
-            password
+            password,
         });
 
         console.log(`Created user: ${user.email}`);
@@ -47,7 +47,7 @@ const seedUsers = async (subjects) => {
         name: "Demo Administrator",
         email: "admin@example.test",
         role: ROLES.ADMIN,
-        emailVerified: true
+        emailVerified: true,
     });
 
     const allSubjectIds = Object.values(subjects).map((s) => s._id);
@@ -62,8 +62,8 @@ const seedUsers = async (subjects) => {
             subjectIds: allSubjectIds,
             verificationStatus: "verified",
             verifiedBy: admin._id,
-            verifiedAt: new Date()
-        }
+            verifiedAt: new Date(),
+        },
     });
 
     // Update existing educator's subjectIds if re-seeding an existing database
@@ -80,8 +80,21 @@ const seedUsers = async (subjects) => {
         academicProfile: {
             boardCode: "dhaka",
             level: "HSC",
-            group: "science"
-        }
+            group: "science",
+        },
+    });
+
+    // Normal student account that MedhaBot treats as premium (see MEDHABOT_PREMIUM_EMAILS in .env)
+    await createUserIfMissing({
+        name: "Demo Premium Student",
+        email: "premium@example.test",
+        role: ROLES.STUDENT,
+        emailVerified: true,
+        academicProfile: {
+            boardCode: "dhaka",
+            level: "HSC",
+            group: "science",
+        },
     });
 };
 

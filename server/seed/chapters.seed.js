@@ -1,4 +1,5 @@
 const Chapter = require("../src/models/Chapter");
+const questionBank = require("./questionBank");
 
 const chapterData = [
     {
@@ -57,6 +58,37 @@ const seedChapters = async (subjects) => {
                 subtopics: data.subtopics
             });
             console.log(`Created chapter: ${data.name}`);
+        }
+    }
+
+    // Create the chapters used by the mock exam question bank
+    for (const [subjectKey, chapters] of Object.entries(questionBank)) {
+        const subject = subjects[subjectKey];
+        if (!subject) {
+            throw new Error(`Subject not found: ${subjectKey}`);
+        }
+
+        for (const { number, name } of chapters) {
+            const existingChapter = await Chapter.findOne({
+                subjectId: subject._id,
+                chapterNumber: number
+            });
+
+            if (!existingChapter) {
+                await Chapter.create({
+                    subjectId: subject._id,
+                    name,
+                    chapterNumber: number,
+                    description: `${subject.name}: ${name}`
+                });
+                console.log(`Created chapter: ${subjectKey} ${number}. ${name}`);
+            } else if (existingChapter.name === `Chapter 1: Introduction to ${subject.name}`) {
+                // Give the placeholder chapter from earlier seeds its real name (its ID stays the same)
+                existingChapter.name = name;
+                existingChapter.description = `${subject.name}: ${name}`;
+                await existingChapter.save();
+                console.log(`Renamed placeholder chapter: ${subjectKey} ${number}. ${name}`);
+            }
         }
     }
 
