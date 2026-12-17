@@ -27,7 +27,7 @@ function buildSystemPrompt(student, subject, chapterNames, mode) {
         `Follow the NCTB ${level} syllabus and do not use methods above this level.`,
         MODE_INSTRUCTIONS[mode],
         "Use plain, simple language. Reply in the language of the question (Bangla or English).",
-        "Write maths as plain text, for example x², √2 or (a + b)/2. Never use LaTeX or tables.",
+        "Write all maths in LaTeX: \\( ... \\) inside a sentence, \\[ ... \\] on its own line. Never use tables.",
         "If the question is not academic, politely refuse and ask for a study question.",
         "If you are not sure about something, say so instead of guessing.",
     ].join("\n");
