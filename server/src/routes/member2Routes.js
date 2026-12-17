@@ -49,7 +49,7 @@ router.use("/medhabot", requirePremium);
 
 router.get("/medhabot/chats", medhabot.list); // list the student's saved chats
 
-router.get("medhabot/chats/:id", medhabot.detail); // open one chcat
+router.get("/medhabot/chats/:id", medhabot.detail); // open one chcat
 
 router.post("/medhabot/ask", askLimits, medhabot.ask); // ask MedhaBot a question
 

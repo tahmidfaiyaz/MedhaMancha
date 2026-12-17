@@ -1,6 +1,7 @@
 import { MockExam, ExamSession } from "./exams/MockExam";
 import { ExamHistory, ExamReview } from "./exams/ExamReview";
 import PerformanceAnalytics from "./performance-analytics/PerformanceAnalytics";
+import MedhaBot from "./medhabot/MedhaBot";
 
 export default [
     {
@@ -34,5 +35,11 @@ export default [
         title: "Performance analytics",
         roles: ["student"],
         Component: PerformanceAnalytics,
+    },
+    {
+        path: "/medhabot",
+        title: "MedhaBot",
+        roles: ["student"],
+        Component: MedhaBot,
     },
 ];

@@ -29,11 +29,9 @@ async function findOwnChat(req, chatId) {
 
 // List the student's chats, newest first, without their messages
 const list = route(async (req, res) => {
-    const chats = (
-        await BotChat.find({ userId: req.user._id })
-            .select("title subjectId updatedAt")
-            .populate("subjectId", "name")
-    )
+    const chats = await BotChat.find({ userId: req.user._id })
+        .select("title subjectId updatedAt")
+        .populate("subjectId", "name")
         .sort({ updatedAt: -1 })
         .lean();
     ok(res, chats);

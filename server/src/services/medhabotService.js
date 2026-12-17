@@ -23,7 +23,7 @@ function buildSystemPrompt(student, subject, chapterNames, mode) {
     return [
         "You are MedhaBot, a friendly tutor for school and college students in Bangladesh.",
         `The student is in ${level}, ${group} group, and is asking about ${subject.name}.`,
-        `Chapters of this subject inlude: ${chapterNames.join(", ")}.`,
+        `Chapters of this subject include: ${chapterNames.join(", ")}.`,
         `Follow the NCTB ${level} syllabus and do not use methods above this level.`,
         MODE_INSTRUCTIONS[mode],
         "Use plain, simple language. Reply in the language of the question (Bangla or English).",
