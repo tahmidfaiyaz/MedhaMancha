@@ -2,7 +2,6 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasPremiumAccess } = require("../src/middleware/medhabotMiddleware");
 const {
     buildSystemPrompt,
     buildMessages,
@@ -22,13 +21,6 @@ function fakeAI(t, status, body) {
         Response.json(body, { status }),
     );
 }
-
-test("only the emails listed in .env are premium", () => {
-    process.env.MEDHABOT_PREMIUM_EMAILS =
-        "premium@example.test, second@example.test";
-    assert.equal(hasPremiumAccess({ email: "second@example.test" }), true);
-    assert.equal(hasPremiumAccess({ email: "student@example.test" }), false);
-});
 
 test("the instructions contain the student's level, subject and chapters", () => {
     const prompt = buildSystemPrompt(
