@@ -21,6 +21,7 @@ app.use(helmet({
 }));
 
 // Allow local PDF/image data URLs within the feature upload limits.
+app.post("/webhooks/stripe", express.raw({ type: "application/json" }), require("./services/stripeService").webhook);
 app.use(express.json({ limit: "4mb" }));
 
 // Parse the session cookie from the browser.
@@ -44,6 +45,8 @@ app.use("/api/v1/users", userRoutes);
 // Module 1 feature registration
 // Load only the routers that have been copied into the project.
 // This allows every member to run their own features independently.
+const billingAuth = require("./middleware/authMiddleware");
+app.post("/api/v1/exams", billingAuth.requireAuth, billingAuth.requireRoles("student"), require("./middleware/premiumAccess").mockLimit);
 for (const member of [1, 2, 3, 4]) {
     const file = path.join(__dirname, "routes", `member${member}Routes.js`);
 

@@ -65,4 +65,5 @@ router.get("/forum/warnings", moderation.warnings);
 router.get("/forum/educators", moderation.educators);
 router.patch("/forum/moderators/:id", moderation.assign);
 router.patch("/forum/suspend/:id", moderation.suspend);
+router.use(require("./subscriptionRoutes"));
 module.exports = router;

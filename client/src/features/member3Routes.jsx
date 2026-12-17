@@ -9,7 +9,9 @@ import DiscussionForum from "./forum/DiscussionForum";
 import DiscussionDetails from "./forum/DiscussionDetails";
 import ForumModeration from "./forum/ForumModeration";
 
+import Subscription from "./subscriptions/Subscription";
 export default [
+    { path: "/student/subscription", title: "Subscription & payments", roles: ["student"], Component: Subscription },
     { path: "/discussion-forum", title: "Discussion forum", roles: ["student", "educator", "admin"], Component: DiscussionForum },
     { path: "/discussion-forum/:id", title: "Discussion details", roles: ["student", "educator", "admin"], Component: DiscussionDetails, hidden: true },
     { path: "/forum-moderation", title: "Forum moderation", roles: ["educator", "admin"], Component: ForumModeration, hidden: true },
