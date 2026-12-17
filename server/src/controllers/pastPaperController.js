@@ -15,11 +15,9 @@ const {
     route,
     ownSubject,
     subject,
-    search
+    search,
+    pdf
 } = require("../utils/module1");
-const { savePdf, readPdf, removePdf, sendPdf } = require("../services/pdfStorage");
-
-const FOLDER = "past-papers";
 
 // Allow published content, administrators and the original author.
 const canRead = (user, item) => item.status === "published" || user.role === "admin" || same(item.uploadedBy, user._id);
@@ -28,13 +26,11 @@ const canRead = (user, item) => item.status === "published" || user.role === "ad
 const clean = item => {
     const obj = item.toObject();
     delete obj.fileUrl;
-    delete obj.filePublicId;
     return obj;
 };
 
 // Validate form values and build the database fields.
-// A new PDF is uploaded only after every other field passes validation.
-async function fields(body, existing = {}) {
+async function fields(body, existingFile) {
     const s = await subject(String(body.subjectId));
     const questions = body.questions || [];
     check(Array.isArray(questions) && questions.length <= 100, 400, "Invalid question list");
@@ -49,9 +45,9 @@ async function fields(body, existing = {}) {
         chapterId: { $in: chapterIds },
         status: "published"
     }) === ids.length, 400, "Use published questions from this subject");
-    const replacing = Boolean(body.fileUrl) && body.fileUrl !== existing.fileUrl;
-    check(replacing || existing.fileUrl || ids.length, 400, "Attach a PDF or link at least one question");
-    const data = {
+    const fileUrl = body.fileUrl ? pdf(body.fileUrl) : existingFile;
+    check(fileUrl || ids.length, 400, "Attach a PDF or link at least one question");
+    return {
         subjectId: s._id,
         title: text(body.title, 150),
         description: text(body.description || "", 4000, false),
@@ -61,18 +57,8 @@ async function fields(body, existing = {}) {
         questions: ids.map((questionId, i) => ({
             questionId,
             number: i + 1
-        }))
-    };
-    return { data, replacing };
-}
-
-// Upload the new PDF (if any) and return the file fields to save.
-async function fileFields(body, replacing, existing = {}) {
-    if (replacing)
-        return savePdf(body.fileUrl, FOLDER);
-    return {
-        fileUrl: existing.fileUrl,
-        filePublicId: existing.filePublicId || null
+        })),
+        fileUrl
     };
 }
 
@@ -123,7 +109,7 @@ const list = route(async (req, res) => {
 async function load(req, withFile = false) {
     const q = Paper.findById(id(req.params.id));
     if (withFile)
-        q.select("+fileUrl +filePublicId");
+        q.select("+fileUrl");
     const item = await q;
     check(item, 404, "Paper not found");
     check(canRead(req.user, item), 403, "Paper unavailable");
@@ -132,21 +118,12 @@ async function load(req, withFile = false) {
 
 // Validate input, check permissions and save a new record.
 const create = route(async (req, res) => {
-    const { data, replacing } = await fields(req.body);
+    const data = await fields(req.body);
     ownSubject(req.user, data.subjectId);
-    const stored = await fileFields(req.body, replacing);
-    let item;
-    try {
-        item = await Paper.create({
-            ...data,
-            ...(stored.fileUrl ? stored : {}),
-            uploadedBy: req.user._id
-        });
-    }
-    catch (error) {
-        await removePdf(stored.filePublicId);
-        throw error;
-    }
+    const item = await Paper.create({
+        ...data,
+        uploadedBy: req.user._id
+    });
     ok(res, clean(item), "Submitted for approval", 201);
 });
 
@@ -169,7 +146,9 @@ const detail = route(async (req, res) => {
 // Return the stored file only after checking access.
 const file = route(async (req, res) => {
     const item = await load(req, true);
-    sendPdf(res, await readPdf(item));
+    check(item.fileUrl, 404, "No PDF attached");
+    res.set("Cache-Control", "private, no-store");
+    res.type("application/pdf").send(Buffer.from(pdf(item.fileUrl).split(",")[1], "base64"));
 });
 
 // Validate edits or approval and save the new version.
@@ -178,7 +157,6 @@ const update = route(async (req, res) => {
     ownSubject(req.user, item.subjectId);
     check(req.user.role === "admin" || same(item.uploadedBy, req.user._id), 403, "Not your paper");
     let patch;
-    let uploadedId = null;
     if (req.body.status !== undefined) {
         check(req.user.role === "admin", 403, "Administrator approval required");
         check(item.status === "pending", 409, "Only pending papers can be reviewed");
@@ -189,45 +167,29 @@ const update = route(async (req, res) => {
         };
     }
     else {
-        const { data, replacing } = await fields({
+        patch = await fields({
             ...item.toObject(),
             ...req.body
-        }, item);
-        ownSubject(req.user, data.subjectId);
-        const stored = await fileFields(req.body, replacing, item);
-        if (replacing)
-            uploadedId = stored.filePublicId;
+        }, item.fileUrl);
+        ownSubject(req.user, patch.subjectId);
         patch = {
-            ...data,
-            ...(stored.fileUrl ? stored : {}),
+            ...patch,
             status: "pending",
             approvedBy: null,
             approvedAt: null
         };
     }
-    let saved;
-    try {
-        saved = await Paper.findOneAndUpdate({
-            _id: item._id,
-            version: item.version
-        }, {
-            $set: patch,
-            $inc: { version: 1 }
-        }, {
-            new: true,
-            runValidators: true
-        });
-    }
-    catch (error) {
-        await removePdf(uploadedId);
-        throw error;
-    }
-    if (!saved)
-        await removePdf(uploadedId);
+    const saved = await Paper.findOneAndUpdate({
+        _id: item._id,
+        version: item.version
+    }, {
+        $set: patch,
+        $inc: { version: 1 }
+    }, {
+        new: true,
+        runValidators: true
+    });
     check(saved, 409, "Paper changed; reload first");
-    // The new PDF is saved, so the replaced Cloudinary file is no longer needed.
-    if (uploadedId && item.filePublicId && item.filePublicId !== uploadedId)
-        await removePdf(item.filePublicId);
     ok(res, clean(saved));
 });
 

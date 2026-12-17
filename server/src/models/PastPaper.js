@@ -1,4 +1,4 @@
-// Past-paper metadata, linked questions and optional Cloudinary-hosted PDF.
+// Past-paper metadata, linked questions and optional PDF.
 
 const mongoose = require("mongoose");
 const { BOARD_CODES } = require("../constants/academic");
@@ -51,15 +51,9 @@ const schema = new mongoose.Schema({
             required: true
         }
     }],
-    // Cloudinary secure URL of the private PDF (legacy records may still hold a base64 data URL).
+    // Stores the bounded PDF data URL for this local demo.
     fileUrl: {
         type: String,
-        select: false
-    },
-    // Cloudinary public ID used to read or delete the PDF; null for legacy base64 records.
-    filePublicId: {
-        type: String,
-        default: null,
         select: false
     },
     // User who uploaded the content.

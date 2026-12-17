@@ -1,4 +1,4 @@
-// Study notes: metadata, Cloudinary-hosted PDF and approval/version information.
+// Study notes: metadata, uploaded PDF and approval/version information.
 
 const mongoose = require("mongoose");
 const { BOARD_CODES } = require("../constants/academic");
@@ -34,16 +34,10 @@ const schema = new mongoose.Schema({
         type: String,
         enum: BOARD_CODES
     }],
-    // Cloudinary secure URL of the private PDF (legacy records may still hold a base64 data URL).
+    // Stores the bounded PDF data URL for this local demo.
     fileUrl: {
         type: String,
         required: true,
-        select: false
-    },
-    // Cloudinary public ID used to read or delete the PDF; null for legacy base64 records.
-    filePublicId: {
-        type: String,
-        default: null,
         select: false
     },
     // User who uploaded the content.

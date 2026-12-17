@@ -164,7 +164,6 @@ const result = route(async (req, res) => {
 });
 
 module.exports = {
-    finalize,
     list,
     detail,
     answers,

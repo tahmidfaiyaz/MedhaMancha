@@ -14,11 +14,9 @@ const {
     ownSubject,
     chapter,
     subject,
-    search
+    search,
+    pdf
 } = require("../utils/module1");
-const { savePdf, readPdf, removePdf, sendPdf } = require("../services/pdfStorage");
-
-const FOLDER = "study-materials";
 
 const types = ["note", "summary", "cheat_sheet"];
 
@@ -29,7 +27,6 @@ const canRead = (user, item) => item.status === "published" || user.role === "ad
 const clean = item => {
     const obj = item.toObject();
     delete obj.fileUrl;
-    delete obj.filePublicId;
     return obj;
 };
 
@@ -84,19 +81,11 @@ const list = route(async (req, res) => {
 const create = route(async (req, res) => {
     const { ch, data } = await fields(req.body);
     ownSubject(req.user, ch.subjectId);
-    const stored = await savePdf(req.body.fileUrl, FOLDER);
-    let item;
-    try {
-        item = await Material.create({
-            ...data,
-            ...stored,
-            uploadedBy: req.user._id
-        });
-    }
-    catch (error) {
-        await removePdf(stored.filePublicId);
-        throw error;
-    }
+    const item = await Material.create({
+        ...data,
+        fileUrl: pdf(req.body.fileUrl),
+        uploadedBy: req.user._id
+    });
     ok(res, clean(item), "Submitted for approval", 201);
 });
 
@@ -104,7 +93,7 @@ const create = route(async (req, res) => {
 async function load(req, withFile = false) {
     const q = Material.findById(id(req.params.id));
     if (withFile)
-        q.select("+fileUrl +filePublicId");
+        q.select("+fileUrl");
     const item = await q;
     check(item, 404, "Material not found");
     check(canRead(req.user, item), 403, "Material unavailable");
@@ -117,7 +106,9 @@ const detail = route(async (req, res) => ok(res, clean(await load(req))));
 // Return the stored file only after checking access.
 const file = route(async (req, res) => {
     const item = await load(req, true);
-    sendPdf(res, await readPdf(item));
+    const value = pdf(item.fileUrl);
+    res.set("Cache-Control", "private, no-store");
+    res.type("application/pdf").send(Buffer.from(value.split(",")[1], "base64"));
 });
 
 // Validate edits or approval and save the new version.
@@ -148,32 +139,19 @@ const update = route(async (req, res) => {
             approvedAt: null
         });
         if (req.body.fileUrl)
-            Object.assign(patch, await savePdf(req.body.fileUrl, FOLDER));
+            patch.fileUrl = pdf(req.body.fileUrl);
     }
-    let saved;
-    try {
-        saved = await Material.findOneAndUpdate({
-            _id: item._id,
-            version: expected
-        }, {
-            $set: patch,
-            $inc: { version: 1 }
-        }, {
-            new: true,
-            runValidators: true
-        });
-    }
-    catch (error) {
-        if (patch.filePublicId)
-            await removePdf(patch.filePublicId);
-        throw error;
-    }
-    if (!saved && patch.filePublicId)
-        await removePdf(patch.filePublicId);
+    const saved = await Material.findOneAndUpdate({
+        _id: item._id,
+        version: expected
+    }, {
+        $set: patch,
+        $inc: { version: 1 }
+    }, {
+        new: true,
+        runValidators: true
+    });
     check(saved, 409, "Material changed; reload first");
-    // The new PDF is saved, so the replaced Cloudinary file is no longer needed.
-    if (patch.fileUrl && item.filePublicId && item.filePublicId !== patch.filePublicId)
-        await removePdf(item.filePublicId);
     ok(res, clean(saved));
 });
 

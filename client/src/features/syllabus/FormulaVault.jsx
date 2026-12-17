@@ -1,8 +1,6 @@
 // Find formulas and manage or approve formula records.
 
 import { useState } from "react";
-import { useSearchParams } from "react-router";
-import RevisionReader from "./RevisionReader";
 import {
     Page,
     Panel,
@@ -25,12 +23,10 @@ const categories = choices(["formula", "equation", "grammar_rule"]);
 export default function FormulaVault() {
     const { user } = useAuth();
     const staff = user.role !== "student";
-    const [params] = useSearchParams();
-    const [reading, setReading] = useState(null);
     // Store the selected subject ID for filtering.
-    const [subjectId, setSubject] = useState(params.get("subjectId") || "");
+    const [subjectId, setSubject] = useState("");
     // Store the selected chapter ID.
-    const [chapterId, setChapter] = useState(params.get("chapterId") || "");
+    const [chapterId, setChapter] = useState("");
     // Store the selected subtopic ID.
     const [subtopicId, setSubtopic] = useState("");
     const [category, setCategory] = useState("");
@@ -127,9 +123,7 @@ export default function FormulaVault() {
                 >Submit</Button>
             </form>
         </Panel>}
-        {!staff && !reading && <Panel><Button disabled={!list.data?.length} onClick={() => setReading(list.data || [])}>Start quick revision</Button></Panel>}
-        {!staff && reading && <RevisionReader formulas={reading} onClose={() => setReading(null)}/>}
-        {!reading && (list.data || []).map(item => <Panel key={item._id}>
+        {(list.data || []).map(item => <Panel key={item._id}>
             <h2 className="font-semibold">{item.title}</h2>
             <p className="text-sm text-slate-500">{item.chapterId?.name} · {item.category} · {item.status}</p>
             <pre className="whitespace-pre-wrap break-words rounded-lg bg-slate-100 p-4 text-lg">{item.expression}</pre>

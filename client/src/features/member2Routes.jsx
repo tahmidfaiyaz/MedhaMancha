@@ -1,6 +1,5 @@
 import { MockExam, ExamSession } from "./exams/MockExam";
 import { ExamHistory, ExamReview } from "./exams/ExamReview";
-import PerformanceAnalytics from "./performance-analytics/PerformanceAnalytics";
 
 export default [
     {
@@ -28,11 +27,5 @@ export default [
         roles: ["student"],
         Component: ExamReview,
         hidden: true,
-    },
-    {
-        path: "/performance-analytics",
-        title: "Performance analytics",
-        roles: ["student"],
-        Component: PerformanceAnalytics,
     },
 ];
