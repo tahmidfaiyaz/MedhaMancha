@@ -84,7 +84,7 @@ const seedUsers = async (subjects) => {
         },
     });
 
-    // Normal student account that MedhaBot treats as premium (see MEDHABOT_PREMIUM_EMAILS in .env)
+    // Student account used to demo the Premium subscription.
     await createUserIfMissing({
         name: "Demo Premium Student",
         email: "premium@example.test",

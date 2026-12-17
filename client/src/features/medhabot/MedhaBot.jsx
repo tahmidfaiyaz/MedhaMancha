@@ -14,6 +14,7 @@ import {
     useData,
 } from "../module1Shared";
 import ChatMessage from "./ChatMessage";
+import { Link } from "react-router";
 
 const MODES = [
     { value: "solution", label: "Step-by-step solution" },
@@ -84,6 +85,9 @@ export default function MedhaBot() {
         return (
             <Page title="MedhaBot">
                 <Feedback error={chats.error} />
+                <Link to="/student/subscription" className="primary-link">
+                    View subscription
+                </Link>
             </Page>
         );
     }

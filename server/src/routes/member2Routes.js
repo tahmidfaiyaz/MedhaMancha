@@ -5,10 +5,8 @@ const exam = require("../controllers/examController");
 const attempt = require("../controllers/examAttemptController");
 const analytics = require("../controllers/analyticsController");
 const medhabot = require("../controllers/medhabotController");
-const {
-    requirePremium,
-    askLimits,
-} = require("../middleware/medhabotMiddleware");
+const { askLimits } = require("../middleware/medhabotMiddleware");
+const { requirePremium } = require("../middleware/premiumAccess");
 
 // Apply authorization middleware to the matching routes
 router.use(
