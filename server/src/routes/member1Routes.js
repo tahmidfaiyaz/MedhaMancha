@@ -34,4 +34,24 @@ router.post("/cq/manage", requireAuth, staff, cq.create);
 router.patch("/cq/manage/:id", requireAuth, staff, cq.update);
 router.post("/cq/manage/:id/review", requireAuth, requireRoles("admin"), cq.review);
 
+// Module 3: Live model test & nationwide peer ranking
+const live = require("../controllers/liveTestController");
+// Staff routes first so "/live-tests/manage" is never read as a test ID.
+router.get("/live-tests/manage", requireAuth, staff, live.manageList);
+router.get("/live-tests/manage/question-bank", requireAuth, staff, live.pool);
+router.get("/live-tests/manage/:id", requireAuth, staff, live.manageDetail);
+router.post("/live-tests/manage", requireAuth, staff, live.create);
+router.patch("/live-tests/manage/:id", requireAuth, staff, live.update);
+router.post("/live-tests/manage/:id/schedule", requireAuth, requireRoles("admin"), live.schedule);
+router.post("/live-tests/manage/:id/cancel", requireAuth, staff, live.cancel);
+// Students
+router.get("/live-tests", ...student, live.list);
+router.post("/live-tests/:id/join", ...student, live.join);
+router.get("/live-tests/attempts/:id", ...student, live.attemptDetail);
+router.patch("/live-tests/attempts/:id/answers", ...student, live.saveAnswer);
+router.post("/live-tests/attempts/:id/events", ...student, live.focusEvent);
+router.post("/live-tests/attempts/:id/submit", ...student, live.submit);
+// Students and staff (the controller checks which)
+router.get("/live-tests/:id/ranking", requireAuth, live.ranking);
+
 module.exports = router;
