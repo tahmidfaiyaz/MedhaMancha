@@ -1,27 +1,85 @@
 @import "tailwindcss";
 
 @theme {
-    --color-brand-600: #315783;
-    --color-brand-700: #1e3a5f;
-    --color-brand-800: #152b47;
+    --font-sans: "DM Sans Variable", "Noto Sans Bengali", system-ui, sans-serif;
+    --color-ink: #14273b;
+    --color-brand-600: #00876e;
+    --color-brand-700: #007661;
+    --color-brand-800: #005d50;
 }
 
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f1f5f9;
-    color: #1e293b;
+@layer base {
+    body {
+        background: #f6f9f7;
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+    }
+    h1, h2, h3 { letter-spacing: -.035em; line-height: 1.2; }
+    button:enabled, summary, select:enabled, input:is([type="checkbox"], [type="radio"]):enabled { cursor: pointer; }
+    button, a, input, select, textarea { transition: background-color .18s, color .18s, border-color .18s, box-shadow .18s, transform .18s; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 3px solid #007f70; outline-offset: 4px; }
+    ::selection { background: #ffdf8c; color: var(--color-ink); }
+    input, progress { accent-color: var(--color-brand-700); }
+    select, input, textarea { min-width: 0; }
+    *, ::before, ::after { border-color: #dce5e5; }
+    @media (prefers-reduced-motion: no-preference) {
+        html { scroll-behavior: smooth; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+    }
 }
 
 @layer components {
+    .wrap { width: min(86%, 1200px); margin-inline: auto; }
     .form-input {
-        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-3 outline-none
-            focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:bg-slate-100;
+        @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none
+            focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15 disabled:bg-slate-100 disabled:text-slate-600;
+    }
+    .primary-link, .secondary-link {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold;
     }
     .primary-link {
-        @apply inline-block rounded-lg bg-brand-700 px-6 py-3 font-semibold text-white hover:bg-brand-800;
+        @apply bg-brand-700 text-white shadow-sm hover:bg-brand-800 disabled:opacity-50;
     }
+    .secondary-link { @apply border border-[#cddad7] bg-white text-ink hover:border-brand-700 hover:text-brand-700; }
+    .primary-link:hover:not(:disabled), .secondary-link:hover { transform: translateY(-2px); box-shadow: 0 5px 14px #15453d16; }
 
+    .skip { position: absolute; left: -100%; background: white; padding: 12px; z-index: 5; }
+    .skip:focus { left: 12px; }
+    .site-header { border-bottom: 1px solid #e6ede9; background: #fffefa; }
+    .navbar, .nav-links, .nav-actions, .brand, .logout { display: flex; align-items: center; }
+    .navbar { min-height: 84px; justify-content: space-between; font-weight: 600; }
+    .brand { font-size: 25px; font-weight: 850; letter-spacing: -.055em; gap: 9px; }
+    .nav-links { gap: clamp(22px, 2.8vw, 44px); color: #415061; }
+    .nav-actions { gap: 26px; }
+    .nav-links a, .nav-login, .logout, .bell { padding-block: 10px; position: relative; }
+    .nav-links a:hover, .nav-login:hover, .logout:hover, .bell:hover, .nav-links [aria-current] { color: var(--color-brand-700); }
+    .nav-links [aria-current]::after {
+        content: ""; position: absolute; bottom: 2px; left: 1px; right: 1px; height: 3px;
+        background: var(--color-brand-600); border-radius: 5px;
+    }
+    .nav-actions .primary-link { padding-block: 11px; }
+    .logout { gap: 8px; }
+    .menu-toggle { display: none; }
+    @media (max-width: 1023px) {
+        .wrap { width: 91%; }
+        .navbar { flex-wrap: wrap; min-height: 74px; }
+        .menu-toggle { order: 3; display: grid; padding: 10px; margin-right: -8px; margin-left: 12px; }
+        .nav-actions { margin-left: auto; gap: 18px; }
+        .nav-links { display: none; }
+        .nav-links.expanded { order: 4; padding: 6px 0 14px; display: grid; width: 100%; gap: 0; }
+        .nav-links [aria-current]::after { display: none; }
+    }
+    @media (max-width: 600px) {
+        .navbar { min-height: 66px; font-size: 14px; }
+        .brand { font-size: 20px; gap: 6px; }
+        .brand img { width: 32px; }
+        .nav-actions { gap: 10px; }
+        .nav-actions .primary-link { display: none; }
+        .menu-toggle { margin-left: 5px; }
+    }
     /* MedhaBot answers: Tailwind removes default list and heading styles, so add them back */
     .bot-answer {
         @apply space-y-3 leading-relaxed;
@@ -40,5 +98,23 @@ body {
     }
     .bot-answer pre {
         @apply overflow-x-auto rounded bg-slate-200 p-3;
+    }
+}
+
+@layer components {
+    .feature-page { overflow-wrap: anywhere; }
+    .feature-page :is(h2, h3) { letter-spacing: -.02em; }
+    .feature-page h2 { font-size: 1.15rem; font-weight: 750; }
+    .feature-page details { border-radius: 16px; }
+    .feature-page summary { color: var(--color-brand-700); }
+    .feature-page input:is([type="checkbox"], [type="radio"]) { width: 1rem; height: 1rem; vertical-align: middle; margin-right: 4px; }
+    .secondary-link:disabled { opacity: .55; }
+    @media (max-width: 480px) {
+        .feature-page :is(.primary-link, .secondary-link) { font-size: 14px; padding-inline: 13px; }
+    }
+    @media (max-width: 359px) {
+        .brand { font-size: 18px; }
+        .brand img { width: 27px; }
+        .logout svg { display: none; }
     }
 }

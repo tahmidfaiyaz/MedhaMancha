@@ -20,7 +20,7 @@ function Stat({ label, value, note }) {
 function Positions({ rows, me, rankField, showBoard }) {
     return (
         <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[520px] text-left text-sm">
                 <thead className="text-slate-500">
                     <tr>
                         <th className="py-2 pr-3">Position</th>
@@ -71,7 +71,7 @@ export default function LiveTestRanking() {
                         <p className="text-slate-600">
                             {test.subjectId?.name} · held {dhakaTime(test.startsAt)} · results published {dhakaTime(test.resultsPublishedAt)}
                         </p>
-                        <div className="grid gap-3 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                             <Stat label="Participants" value={test.participantCount} note={`${boards.length} education boards`} />
                             <Stat label="Highest score" value={test.highestScore} note={`out of ${test.maxScore}`} />
                             <Stat label="Average score" value={test.averageScore} />
@@ -83,7 +83,7 @@ export default function LiveTestRanking() {
                     {me?.nationalRank && (
                         <Panel>
                             <h2 className="text-xl font-semibold">Your result</h2>
-                            <div className="grid gap-3 sm:grid-cols-4">
+                            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                                 <Stat label="Score" value={`${me.score} / ${me.maxScore}`} note={`Accuracy ${me.accuracy}%`} />
                                 <Stat label="Nationwide percentile" value={me.percentile} note={`Same as or higher than ${me.percentile}% of students`} />
                                 <Stat label="National rank" value={ordinal(me.nationalRank)} note={`of ${me.nationalParticipants} students`} />
@@ -119,7 +119,7 @@ export default function LiveTestRanking() {
                     <Panel>
                         <h2 className="text-xl font-semibold">Boards compared</h2>
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                            <table className="w-full min-w-[520px] text-left text-sm">
                                 <thead className="text-slate-500">
                                     <tr>
                                         <th className="py-2 pr-3">Board</th>

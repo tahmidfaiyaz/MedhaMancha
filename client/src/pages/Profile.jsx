@@ -40,8 +40,8 @@ export default function Profile() {
 
     return (
         <main className="mx-auto max-w-lg px-4 py-10">
-            <section className="rounded-xl border border-slate-200 bg-white p-6">
-                <h1 className="text-2xl font-bold text-brand-700">My profile</h1>
+            <section className="rounded-3xl border bg-white p-6 shadow-sm sm:p-9">
+                <h1 className="text-3xl font-extrabold">My profile</h1>
                 <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
                     <Alert message={error} />
                     <Alert message={message} success />
@@ -53,7 +53,7 @@ export default function Profile() {
                         <FormField label="Group" options={GROUP_OPTIONS} {...academicField("group")} />
                         <FormField label="Education board" options={BOARD_OPTIONS} {...academicField("boardCode")} />
                     </>}
-                    <Button type="submit" loading={busy}>Save changes</Button>
+                    <Button type="submit" className="w-full" loading={busy}>Save changes</Button>
                 </form>
             </section>
         </main>

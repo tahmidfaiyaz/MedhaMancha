@@ -73,6 +73,12 @@ export default function PastPapers() {
     }
     return <Page title="Past board question bank">
         <Panel>
+            {!staff && <div className="flex items-center justify-between gap-3">
+                <h2 className="font-bold">Find past papers</h2>
+                <button type="button" disabled={!(subjectId || boardCode || year || q)}
+                    className="text-sm font-bold text-brand-700 hover:underline disabled:text-slate-500 disabled:no-underline"
+                    onClick={() => { setSubject(""); setBoard(""); setYear(""); setQ(""); }}>Clear filters</button>
+            </div>}
             <AcademicPicker
                 subjectId={subjectId}
                 onSubject={value => {
@@ -137,6 +143,7 @@ export default function PastPapers() {
                 >Submit paper</Button>
             </form>
         </Panel>}
+        {!list.data && !list.error && <p role="status" className="text-slate-600">Loading past papers…</p>}
         {(list.data || []).map(item => <Panel key={item._id}>
             <h2 className="text-xl font-semibold">{item.title}</h2>
             <p>{item.subjectId?.name} · {item.boardCode} · {item.year} · {item.status}</p>
@@ -175,7 +182,7 @@ export default function PastPapers() {
                 {question.options.map(o => <p key={o.key}>{o.key}. {o.text}</p>)}
                 {question.type === "mcq" ? <p className="font-medium text-green-700">Correct: {question.correctOptionKey}</p> : question.cqParts.map(part => <p key={part.key}>{part.prompt}: {part.modelAnswer}</p>)}
                 <p className="whitespace-pre-wrap">{question.explanation}</p>
-                {!staff && hasMember(3) && <Button disabled={action.busy} onClick={() => action.run(() => request("post", "/bookmarks", {
+                {!staff && hasMember(3) && <Button variant="secondary" disabled={action.busy} onClick={() => action.run(() => request("post", "/bookmarks", {
                     targetType: "question",
                     targetId: question._id
                 }), "Bookmarked")}>Bookmark question</Button>}

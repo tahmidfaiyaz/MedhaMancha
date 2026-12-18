@@ -62,7 +62,7 @@ export default function StudyPlan() {
             setSessionOpen(open);
             if (!open) { plan.reload(); progress.reload(); }
         }}/>
-        {!sessionOpen && <details className="rounded-xl border bg-white p-4 space-y-3"><summary className="cursor-pointer font-semibold">Legacy chapter plan (optional)</summary>
+        {!sessionOpen && <details className="rounded-xl border bg-white p-4 space-y-3"><summary className="cursor-pointer font-semibold">Plan by chapter (optional)</summary>
         <Panel>
             <div className="grid gap-4 sm:grid-cols-3">
                 <div>

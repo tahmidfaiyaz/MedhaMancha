@@ -59,7 +59,7 @@ function TestCard({ test, now, onJoin, busy }) {
 
             <div className="flex flex-wrap items-center gap-3">
                 {phase === "live" && mine?.status === "in_progress" && (
-                    <Link className="rounded-lg bg-brand-700 px-5 py-3 font-semibold text-white" to={`/live-tests/attempts/${mine._id}`}>
+                    <Link className="primary-link" to={`/live-tests/attempts/${mine._id}`}>
                         Resume test
                     </Link>
                 )}

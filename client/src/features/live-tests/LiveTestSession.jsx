@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Page, Panel, useAction, Feedback, Button, request, get, Alert } from "../module1Shared";
+import QuestionNavigator from "../exams/QuestionNavigator";
 import { dhakaTime, useServerNow, countdown, ordinal } from "./liveTestUtils";
 
 const FOCUS_TEXT = {
@@ -125,7 +126,6 @@ export default function LiveTestSession() {
     const questions = attempt.questionSnapshots;
     const question = questions[current];
     const selectedFor = questionId => attempt.answers.find(a => a.questionId === questionId)?.selectedOptionKey;
-    const answered = questions.filter(q => selectedFor(q.questionId)).length;
 
     return (
         <Page title={attempt.title}>
@@ -133,11 +133,10 @@ export default function LiveTestSession() {
 
             {active && (
                 <>
-                    <div className="sticky top-0 z-20 -mx-5 px-5 py-3">
+                    <div className="sticky top-0 z-20 -mx-4 bg-[#f6f9f7] px-4 py-2">
                         <Panel>
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <strong className="text-xl tabular-nums">Time left: {countdown(msLeft)}</strong>
-                                <span>Answered {answered} / {questions.length}</span>
                                 <span>Window switches: {attempt.blurCount}</span>
                             </div>
                             <p className="text-sm text-slate-500">
@@ -149,26 +148,12 @@ export default function LiveTestSession() {
                     </div>
 
                     <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
-                        <Panel>
-                            <h2 className="font-semibold">Questions</h2>
-                            <div className="grid grid-cols-5 gap-2 lg:grid-cols-4">
-                                {questions.map((q, index) => (
-                                    <button
-                                        key={q.questionId}
-                                        type="button"
-                                        onClick={() => setCurrent(index)}
-                                        aria-label={`Go to question ${index + 1}${selectedFor(q.questionId) ? ", answered" : ""}`}
-                                        className={`rounded-lg border px-2 py-2 text-sm font-semibold ${index === current
-                                            ? "border-brand-700 bg-brand-700 text-white"
-                                            : selectedFor(q.questionId)
-                                                ? "border-green-500 bg-green-100 text-green-800"
-                                                : "border-slate-300 bg-slate-100 text-slate-700"}`}
-                                    >
-                                        {index + 1}
-                                    </button>
-                                ))}
-                            </div>
-                        </Panel>
+                        <QuestionNavigator
+                            questions={questions}
+                            answers={attempt.answers}
+                            currentIndex={current}
+                            onSelect={setCurrent}
+                        />
 
                         {question && (
                             <Panel>
@@ -178,7 +163,7 @@ export default function LiveTestSession() {
                                     <img key={index} src={diagram.url} alt={diagram.caption || "Question diagram"} className="max-h-48" />
                                 ))}
                                 {question.options.map(option => (
-                                    <label key={option.key} className="block rounded border border-slate-200 p-3">
+                                    <label key={option.key} className="block cursor-pointer rounded-xl border p-4 transition-colors hover:border-brand-600 has-checked:border-brand-700 has-checked:bg-emerald-50 has-checked:font-semibold leading-relaxed">
                                         <input
                                             type="radio"
                                             name={question.questionId}
@@ -190,9 +175,9 @@ export default function LiveTestSession() {
                                     </label>
                                 ))}
                                 <div className="flex flex-wrap justify-between gap-3">
-                                    <Button disabled={current === 0} onClick={() => setCurrent(i => i - 1)}>Previous</Button>
+                                    <Button variant="secondary" disabled={current === 0} onClick={() => setCurrent(i => i - 1)}>Previous</Button>
                                     <Button
-                                        className="bg-slate-600 hover:bg-slate-700"
+                                        variant="secondary"
                                         disabled={action.busy || timeUp || !selectedFor(question.questionId)}
                                         onClick={() => save(question.questionId, null)}
                                     >

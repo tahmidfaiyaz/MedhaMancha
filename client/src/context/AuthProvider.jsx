@@ -23,6 +23,7 @@ export default function AuthProvider({ children }) {
 
     async function login(credentials) {
         const current = await loginUser(credentials);
+        setSessionError("");
         setUser(current);
         return current;
     }
