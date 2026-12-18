@@ -5,6 +5,10 @@ import PastPapers from "./past-papers/PastPapers";
 import CQPractice from "./cq-practice/CQPractice";
 import CQSession from "./cq-practice/CQSession";
 import CQEditor from "./cq-practice/CQEditor";
+import LiveTests from "./live-tests/LiveTests";
+import LiveTestSession from "./live-tests/LiveTestSession";
+import LiveTestRanking from "./live-tests/LiveTestRanking";
+import LiveTestManager from "./live-tests/LiveTestManager";
 
 export default [
     {
@@ -71,5 +75,40 @@ export default [
         title: "CQ approvals",
         roles: ["admin"],
         Component: CQEditor
+    },
+    // Module 3: Live model test & nationwide peer ranking
+    {
+        path: "/live-tests",
+        title: "Live model tests",
+        roles: ["student"],
+        Component: LiveTests
+    },
+    {
+        path: "/live-tests/attempts/:id",
+        title: "Live test",
+        roles: ["student"],
+        hidden: true,
+        Component: LiveTestSession
+    },
+    {
+        // Students and staff; the server checks verification for educators.
+        path: "/live-tests/:id/ranking",
+        title: "Live test ranking",
+        roles: ["student", "educator", "admin"],
+        hidden: true,
+        Component: LiveTestRanking
+    },
+    {
+        path: "/educator/live-tests",
+        title: "Live model tests",
+        roles: ["educator"],
+        verified: true,
+        Component: LiveTestManager
+    },
+    {
+        path: "/admin/live-tests",
+        title: "Live model tests",
+        roles: ["admin"],
+        Component: LiveTestManager
     }
 ];
