@@ -92,6 +92,15 @@ export default function PersonalTracks({ checklist = false, onSessionChange }) {
             setActive(saved?._id || ""); setDraft(null); plan.reload(); progress.reload();
         });
     }
+    function deleteTrack() {
+        const name = track.curriculum + (track.privateCurriculum ? " (private)" : "");
+        if (!window.confirm(`Delete the ${name} study plan and its tasks? Your other plans and chapter progress will be kept. This cannot be undone.`)) return;
+        action.run(async () => {
+            await request("delete", `/study-plans/me/tracks/${track._id}`);
+            setActive("");
+            plan.reload();
+        }, "Study plan deleted");
+    }
     const done = task => task.chapterId ? progress.data?.some(p => p.chapterId === task.chapterId && p.completionStatus === "completed") : task.completed;
     function updateTask(task, patch) {
         action.run(async () => { await request("patch", `/study-plans/me/tasks/${task._id}`, patch); plan.reload(); progress.reload(); });
@@ -150,7 +159,7 @@ export default function PersonalTracks({ checklist = false, onSessionChange }) {
             </form>
         </Panel>}
         {!draft && track && <Panel>
-            <Field label="Study plan" options={tracks.map(t => ({ value: t._id, label: t.curriculum + (t.privateCurriculum ? " (private)" : "") }))} value={track._id} onChange={setActive}/>
+            <Field label="Study plan" options={tracks.map(t => ({ value: t._id, label: t.curriculum + (t.privateCurriculum ? " (private)" : "") }))} value={track._id} onChange={setActive} disabled={action.busy}/>
             <div className="flex flex-wrap justify-between gap-3"><div><strong className="text-2xl">{completed}/{tasks.length}</strong><p>Tasks completed</p></div><div><strong className="text-2xl">{days ?? "—"}</strong><p>Days until exam</p></div><div><strong className="text-2xl">{track.dailyMinutes}</strong><p>Daily study minutes</p></div></div>
             <div className="flex justify-between text-sm"><span>Plan progress</span><strong>{percent}%</strong></div>
             <div className="m3-progress" role="progressbar" aria-label="Study plan completion" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><div style={{width: `${percent}%`}}/></div>
@@ -163,7 +172,10 @@ export default function PersonalTracks({ checklist = false, onSessionChange }) {
                     <div className="flex items-center gap-2">{!checklist && <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100" disabled={action.busy || !progress.data} onClick={() => openSession(task._id)}>{done(task) ? "Review" : "Study →"}</button>}<MasteryButtons value={task.rating} disabled={action.busy} onChange={rating => updateTask(task, { rating })}/></div>
                 </div>)}
             </div>)}
-            {!checklist && <Button onClick={() => start(track)}>Edit plan</Button>}
+            {!checklist && <div className="flex flex-wrap items-center gap-4">
+                <Button disabled={action.busy} onClick={() => start(track)}>Edit plan</Button>
+                <button type="button" className="font-semibold text-red-700 hover:underline disabled:opacity-50" disabled={action.busy} onClick={deleteTrack}>Delete plan</button>
+            </div>}
         </Panel>}
         {checklist && !track && <Panel><Link className="primary-link" to="/study-plan">Set up a personal study plan</Link></Panel>}
     </>;

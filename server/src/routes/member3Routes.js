@@ -25,6 +25,7 @@ router.get("/study-plans/me", plan.getPlan);
 
 // PUT saves the full resource.
 router.put("/study-plans/me", plan.savePlan);
+router.delete("/study-plans/me/chapter-plan", plan.deleteChapterPlan);
 
 router.get("/chapter-progress", plan.progress);
 
@@ -44,6 +45,7 @@ const catalog = require("../controllers/studyCatalogController");
 router.get("/study-catalog", requireAuth, requireRoles("student"), catalog.list);
 router.post("/study-catalog", requireAuth, requireRoles("student"), catalog.suggest);
 router.put("/study-plans/me/tracks", plan.saveTrack);
+router.delete("/study-plans/me/tracks/:trackId", plan.deleteTrack);
 router.patch("/study-plans/me/tasks/:taskId", plan.updateTask);
 
 // Module 2 uses the same registered router; no shared app.js edit required.

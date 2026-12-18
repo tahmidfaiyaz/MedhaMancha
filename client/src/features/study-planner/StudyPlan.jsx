@@ -33,12 +33,11 @@ export default function StudyPlan() {
     const action = useAction();
     const relevant = (chapters.data || []).filter(c => (subjects.data || []).some(s => s._id === c.subjectId));
     useEffect(() => {
-        if (plan.data) {
-            setTitle(plan.data.title);
-            setDate(plan.data.examTargetDate?.slice(0, 10) || "");
-            setMinutes(String(plan.data.dailyStudyMinutes));
-            setSelected((plan.data.targetChapterIds || []).filter(Boolean).map(c => c._id));
-        }
+        const saved = plan.data?.examTargetDate ? plan.data : null;
+        setTitle(saved?.title || "My exam preparation");
+        setDate(saved?.examTargetDate.slice(0, 10) || "");
+        setMinutes(String(saved?.dailyStudyMinutes ?? 60));
+        setSelected((saved?.targetChapterIds || []).filter(Boolean).map(c => c._id));
     }, [plan.data]);
     const today = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const days = date ? Math.max(0, Math.ceil((Date.parse(date) - Date.parse(today)) / 86400000)) : null;
@@ -56,6 +55,13 @@ export default function StudyPlan() {
             });
             plan.reload();
         });
+    }
+    function deleteChapterPlan() {
+        if (!window.confirm(`Delete the chapter plan “${plan.data.title}”? Your personal study plans and chapter progress will be kept. This cannot be undone.`)) return;
+        action.run(async () => {
+            await request("delete", "/study-plans/me/chapter-plan");
+            plan.reload();
+        }, "Chapter plan deleted");
     }
     return <Page title="Personalized study plan">
         <PersonalTracks onSessionChange={open => {
@@ -118,7 +124,10 @@ export default function StudyPlan() {
                         onChange={e => setSelected(old => e.target.checked ? [...old, c._id] : old.filter(id => id !== c._id))}
                     /> {c.name}
                 </label>)}
-                <Button type="submit" loading={action.busy}>Save plan</Button>
+                <div className="flex flex-wrap items-center gap-4">
+                    <Button type="submit" loading={action.busy}>Save plan</Button>
+                    {plan.data?.examTargetDate && <button type="button" className="font-semibold text-red-700 hover:underline disabled:opacity-50" disabled={action.busy} onClick={deleteChapterPlan}>Delete chapter plan</button>}
+                </div>
             </form>
         </Panel>
         <Panel>
