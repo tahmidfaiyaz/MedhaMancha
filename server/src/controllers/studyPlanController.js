@@ -3,6 +3,7 @@
 const Catalog = require("../models/StudyCatalog");
 const { programmes, normalize } = require("../utils/studyCatalog");
 const StudyPlan = require("../models/StudyPlan");
+const Notification = require("../models/Notification");
 const ChapterProgress = require("../models/ChapterProgress");
 const { allowedChapters } = require("./bookmarkController");
 const { check, id, text, integer, choice, same, ok, route, chapter, subtopic } = require("../utils/module1");
@@ -35,6 +36,47 @@ const savePlan = route(async (req, res) => {
         runValidators: true
     });
     ok(res, item);
+});
+
+// Match the scheduler's plan key, including reminders with a revision suffix.
+async function archiveReminders(userId, key) {
+    try {
+        await Notification.updateMany({
+            userId, type: "syllabus", archivedAt: null,
+            eventKey: { $regex: `^syllabus:${key}:` }
+        }, { $set: { archivedAt: new Date() } });
+    } catch (error) {
+        // The plan is already deleted. The next scheduler scan reconciles old cards.
+        console.warn("Study plan reminder cleanup deferred:", error.name);
+    }
+}
+
+// Both kinds of plan share one document. Never delete the student's other plans.
+const deleteTrack = route(async (req, res) => {
+    const userId = req.user._id;
+    const trackId = id(req.params.trackId).toLowerCase();
+    const result = await StudyPlan.updateOne(
+        { userId, "tracks._id": trackId },
+        { $pull: { tracks: { _id: trackId } }, $inc: { __v: 1 } }
+    );
+    check(result.matchedCount, 404, "Study plan not found");
+    await archiveReminders(userId, `track:${trackId}`);
+    ok(res, null, "Study plan deleted");
+});
+
+const deleteChapterPlan = route(async (req, res) => {
+    const userId = req.user._id;
+    const plan = await StudyPlan.findOneAndUpdate(
+        { userId, examTargetDate: { $ne: null } },
+        {
+            $unset: { examTargetDate: 1 },
+            $set: { title: "My study plan", dailyStudyMinutes: 60, targetChapterIds: [] }
+        },
+        { projection: { _id: 1 } }
+    );
+    check(plan, 404, "Chapter plan not found");
+    await archiveReminders(userId, plan._id);
+    ok(res, null, "Chapter plan deleted");
 });
 
 // Return chapter and subtopic progress for this student.
@@ -161,6 +203,8 @@ const updateTask = route(async (req, res) => {
 });
 
 module.exports = {
+    deleteTrack,
+    deleteChapterPlan,
     saveTrack,
     updateTask,
     getPlan,
