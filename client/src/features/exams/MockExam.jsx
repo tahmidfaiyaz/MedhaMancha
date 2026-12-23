@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import QuestionNavigator from "./QuestionNavigator";
-import { Link, useNavigate, useParams } from "react-router";
+import AttemptRow from "./AttemptRow";
+import { useNavigate, useParams } from "react-router";
 import {
     Page,
     Panel,
@@ -59,7 +60,7 @@ export function MockExam() {
                         onSubject={setSubject}
                         onChapter={setChapter}
                     />
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-3">
                         <Field
                             label="Questions"
                             type="number"
@@ -97,27 +98,16 @@ export function MockExam() {
             <Feedback action={action} error={attempts.error} />
             <Panel>
                 <h2 className="font-semibold">Previous attempts</h2>
-                {(attempts.data || []).map((a) => (
-                    <div
-                        key={a._id}
-                        className="flex justify-between gap-3 border-t py-3"
-                    >
-                        <span>
-                            {a.title} · {a.status.replaceAll("_", " ")}
-                        </span>
-                        <Link
-                            className="text-brand-700 font-semibold"
-                            to={
-                                a.status === "in_progress"
-                                    ? `/mock-exams/${a._id}`
-                                    : `/exam-results/${a._id}`
-                            }
-                        >
-                            {a.status === "in_progress" ? "Resume" : "Review"}
-                        </Link>
-                    </div>
-                ))}
-                {attempts.data?.length === 0 && <p>No attempts yet.</p>}
+                {attempts.data?.length > 0 && (
+                    <ul className="-mb-3 divide-y border-t">
+                        {attempts.data.map((a) => (
+                            <AttemptRow key={a._id} attempt={a} />
+                        ))}
+                    </ul>
+                )}
+                {attempts.data?.length === 0 && (
+                    <p className="text-slate-600">No attempts yet.</p>
+                )}
             </Panel>
         </Page>
     );
@@ -268,7 +258,9 @@ export function ExamSession() {
                                         ? "…"
                                         : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}
                                 </strong>
-                                <span>Focus changes: {attempt.blurCount}</span>
+                                <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">
+                                    Focus changes: {attempt.blurCount}
+                                </span>
                             </div>
                             <p className="text-sm text-slate-600">
                                 Answers save automatically. Switching windows triggers a warning.
@@ -292,7 +284,7 @@ export function ExamSession() {
                             : null;
 
                         return (
-                            <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+                            <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
                                 <QuestionNavigator
                                     questions={questions}
                                     answers={attempt.answers}
@@ -307,7 +299,14 @@ export function ExamSession() {
                                                 Question {currentIndex + 1} of{" "}
                                                 {questions.length}
                                             </p>
-                                            <p className="text-sm text-slate-500">
+                                            <p
+                                                className={
+                                                    "rounded-full px-3 py-1 text-xs font-semibold " +
+                                                    (selected
+                                                        ? "bg-green-100 text-green-800"
+                                                        : "bg-slate-100 text-slate-700")
+                                                }
+                                            >
                                                 {selected
                                                     ? "Answered"
                                                     : "Unanswered"}
@@ -329,32 +328,34 @@ export function ExamSession() {
                                                 />
                                             ),
                                         )}
-                                        {question.options.map((option) => (
-                                            <label
-                                                key={option.key}
-                                                className="block cursor-pointer rounded-xl border p-4 transition-colors hover:border-brand-600 has-checked:border-brand-700 has-checked:bg-emerald-50 has-checked:font-semibold leading-relaxed"
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name={question.questionId}
-                                                    checked={
-                                                        selected === option.key
-                                                    }
-                                                    disabled={
-                                                        action.busy ||
-                                                        seconds === 0
-                                                    }
-                                                    onChange={() =>
-                                                        save(
-                                                            question.questionId,
-                                                            option.key,
-                                                        )
-                                                    }
-                                                />{" "}
-                                                {option.key}. {option.text}
-                                            </label>
-                                        ))}
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="space-y-3">
+                                            {question.options.map((option) => (
+                                                <label
+                                                    key={option.key}
+                                                    className="block cursor-pointer rounded-xl border p-4 transition-colors hover:border-brand-600 has-checked:border-brand-700 has-checked:bg-emerald-50 has-checked:font-semibold leading-relaxed"
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name={question.questionId}
+                                                        checked={
+                                                            selected === option.key
+                                                        }
+                                                        disabled={
+                                                            action.busy ||
+                                                            seconds === 0
+                                                        }
+                                                        onChange={() =>
+                                                            save(
+                                                                question.questionId,
+                                                                option.key,
+                                                            )
+                                                        }
+                                                    />{" "}
+                                                    {option.key}. {option.text}
+                                                </label>
+                                            ))}
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                                             <Button
                                                 variant="secondary"
                                                 disabled={
@@ -368,6 +369,22 @@ export function ExamSession() {
                                                 }
                                             >
                                                 Previous
+                                            </Button>
+                                            <Button
+                                                variant="secondary"
+                                                disabled={
+                                                    action.busy ||
+                                                    seconds === 0 ||
+                                                    !selected
+                                                }
+                                                onClick={() =>
+                                                    save(
+                                                        question.questionId,
+                                                        null,
+                                                    )
+                                                }
+                                            >
+                                                Clear answer
                                             </Button>
                                             <Button
                                                 disabled={
@@ -384,19 +401,6 @@ export function ExamSession() {
                                                 Next
                                             </Button>
                                         </div>
-                                        <Button
-                                            variant="secondary"
-                                            disabled={
-                                                action.busy ||
-                                                seconds === 0 ||
-                                                !selected
-                                            }
-                                            onClick={() =>
-                                                save(question.questionId, null)
-                                            }
-                                        >
-                                            Clear answer
-                                        </Button>
                                     </Panel>
                                 )}
                             </div>

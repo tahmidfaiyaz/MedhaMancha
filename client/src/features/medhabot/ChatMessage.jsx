@@ -21,14 +21,14 @@ function convertMaths(text) {
 export default function ChatMessage({ role, content }) {
     if (role === "user") {
         return (
-            <div className="ml-auto max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-xl bg-brand-700 px-4 py-3 text-white">
+            <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-brand-700 px-4 py-3 text-white">
                 {content}
             </div>
         );
     }
 
     return (
-        <div className="bot-answer max-w-[95%] overflow-x-auto wrap-break-word rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="bot-answer max-w-[95%] overflow-x-auto wrap-break-word rounded-2xl rounded-bl-md border bg-slate-50 px-4 py-3">
             <Markdown
                 remarkPlugins={[remarkMath]}
                 rehypePlugins={[rehypeKatex]}

@@ -24,8 +24,8 @@ export default function QuestionNavigator({ questions, answers, currentIndex, on
                     const className = isCurrent
                         ? "border-brand-700 bg-brand-700 text-white"
                         : answered
-                          ? "border-green-500 bg-green-100 text-green-800"
-                          : "border-slate-300 bg-slate-100 text-slate-700";
+                          ? "border-green-300 bg-green-100 text-green-800"
+                          : "bg-white text-slate-700 hover:border-brand-600";
                     return (
                         <button
                             key={item.questionId}
@@ -52,7 +52,7 @@ export default function QuestionNavigator({ questions, answers, currentIndex, on
                     </strong>
                 </div>
                 <div
-                    className="h-3 overflow-hidden rounded-full bg-slate-200"
+                    className="h-2 overflow-hidden rounded-full bg-slate-200"
                     role="progressbar"
                     aria-label="Questions answered"
                     aria-valuemin="0"
@@ -60,7 +60,7 @@ export default function QuestionNavigator({ questions, answers, currentIndex, on
                     aria-valuenow={Math.round(progress)}
                 >
                     <div
-                        className="h-full rounded-full bg-green-500 transition-all"
+                        className="h-full rounded-full bg-brand-600 transition-all"
                         style={{
                             width: `${progress}%`,
                         }}
@@ -77,7 +77,7 @@ export default function QuestionNavigator({ questions, answers, currentIndex, on
                     Answered
                 </p>
                 <p>
-                    <span className="mr-2 inline-block h-3 w-3 rounded bg-slate-200" />
+                    <span className="mr-2 inline-block h-3 w-3 rounded border border-slate-300 bg-white" />
                     Unanswered
                 </p>
             </div>

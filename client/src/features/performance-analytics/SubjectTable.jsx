@@ -16,15 +16,15 @@ const TREND = {
 export default function SubjectTable({ subjects }) {
     return (
         <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-                <thead className="text-slate-500">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="text-slate-600">
                     <tr>
-                        <th className="py-2 pr-4">Subject</th>
-                        <th className="py-2 pr-4">Tests</th>
-                        <th className="py-2 pr-4">Average accuracy</th>
-                        <th className="py-2 pr-4">Latest test</th>
-                        <th className="py-2 pr-4">Trend</th>
-                        <th className="py-2">Status</th>
+                        <th className="px-3 py-2">Subject</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2">Average accuracy</th>
+                        <th className="px-3 py-2">Latest test</th>
+                        <th className="px-3 py-2">Trend</th>
+                        <th className="px-3 py-2">Tests</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,15 +38,24 @@ export default function SubjectTable({ subjects }) {
                                     : "")
                             }
                         >
-                            <td className="py-3 pr-4 font-medium">
+                            <td className="px-3 py-3 font-semibold">
                                 <span
                                     className="mr-2 inline-block h-3 w-3 rounded-full"
                                     style={{ backgroundColor: subject.color }}
                                 />
                                 {subject.subjectName}
                             </td>
-                            <td className="py-3 pr-4">{subject.testsTaken}</td>
-                            <td className="py-3 pr-4">
+                            <td className="px-3 py-3">
+                                <span
+                                    className={
+                                        "rounded-full px-3 py-1 text-xs font-semibold " +
+                                        STATUS[subject.status].style
+                                    }
+                                >
+                                    {STATUS[subject.status].label}
+                                </span>
+                            </td>
+                            <td className="px-3 py-3">
                                 <div className="flex items-center gap-2">
                                     <div className="h-2 w-28 rounded-full bg-slate-200">
                                         <div
@@ -60,24 +69,15 @@ export default function SubjectTable({ subjects }) {
                                     {subject.averageAccuracy}%
                                 </div>
                             </td>
-                            <td className="py-3 pr-4">
+                            <td className="px-3 py-3">
                                 {subject.latestAccuracy}%
                             </td>
-                            <td className="py-3 pr-4">
+                            <td className="px-3 py-3">
                                 {TREND[subject.trend]}
                                 {subject.trend !== "new" &&
                                     ` (${subject.change > 0 ? "+" : ""}${subject.change}%)`}
                             </td>
-                            <td className="py-3">
-                                <span
-                                    className={
-                                        "rounded-full px-3 py-1 text-xs font-semibold " +
-                                        STATUS[subject.status].style
-                                    }
-                                >
-                                    {STATUS[subject.status].label}
-                                </span>
-                            </td>
+                            <td className="px-3 py-3">{subject.testsTaken}</td>
                         </tr>
                     ))}
                 </tbody>

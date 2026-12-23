@@ -1,6 +1,7 @@
 // MedhaBot page: ask study questions and reopen saved chats.
 
 import { useEffect, useRef, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import api from "../../api/axios";
 import {
     AcademicPicker,
@@ -34,18 +35,28 @@ export default function MedhaBot() {
     const asking = useAction();
     const managing = useAction();
     const busy = asking.busy || managing.busy;
-    // Points to the "thinking" text so the page can scroll to it
-    const thinkingRef = useRef(null);
+    // These point to elements on the page so we can scroll to them
+    const panelRef = useRef(null); // the whole chat panel
+    const messagesRef = useRef(null); // the scrollable conversation box
+    const lastQuestionRef = useRef(null); // the newest question in the box
 
-    // When a question is sent, scroll down to the "thinking" text
+    // Scroll when a chat opens, a question is sent or an answer arrives
     useEffect(() => {
+        if (!chat && !asking.busy) return;
+
+        const box = messagesRef.current;
         if (asking.busy) {
-            thinkingRef.current?.scrollIntoView({
-                behavior: "smooth",
-                block: "nearest",
-            });
+            box.scrollTop = box.scrollHeight; // show the "thinking" text
+        } else {
+            box.scrollTop = lastQuestionRef.current.offsetTop; // show the newest question, with its answer below
         }
-    }, [asking.busy]);
+
+        // Move the page only if part of the chat panel is off the screen
+        panelRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+        });
+    }, [chat, asking.busy]);
 
     function askQuestion(event) {
         event.preventDefault(); // stop the browser from reloading the page
@@ -84,10 +95,12 @@ export default function MedhaBot() {
     if (chats.error) {
         return (
             <Page title="MedhaBot">
-                <Feedback error={chats.error} />
-                <Link to="/student/subscription" className="primary-link">
-                    View subscription
-                </Link>
+                <Panel>
+                    <Feedback error={chats.error} />
+                    <Link to="/student/subscription" className="primary-link">
+                        View subscription
+                    </Link>
+                </Panel>
             </Page>
         );
     }
@@ -106,101 +119,120 @@ export default function MedhaBot() {
                         disabled={busy}
                         onClick={() => setChat(null)}
                     >
-                        + New chat
+                        <Plus size={18} /> New chat
                     </Button>
                     <Feedback action={managing} />
-                    <ChatList
-                        chats={chats.data || []}
-                        openId={chat?._id}
-                        disabled={busy}
-                        onOpen={openChat}
-                        onDelete={deleteChat}
-                    />
-                </Panel>
-
-                <Panel>
-                    {chat ? (
-                        <h2 className="font-semibold">{chat.subjectId.name}</h2>
-                    ) : (
-                        <AcademicPicker
-                            subjectId={subjectId}
-                            onSubject={setSubjectId}
-                            showChapter={false}
+                    {chats.data && (
+                        <ChatList
+                            chats={chats.data}
+                            openId={chat?._id}
+                            disabled={busy}
+                            onOpen={openChat}
+                            onDelete={deleteChat}
                         />
                     )}
-
-                    <div className="space-y-4">
-                        {chat?.messages.map((message, index) => (
-                            <ChatMessage
-                                key={index}
-                                role={message.role}
-                                content={message.content}
-                            />
-                        ))}
-                        {asking.busy && (
-                            <>
-                                <ChatMessage role="user" content={question} />
-                                <p
-                                    ref={thinkingRef}
-                                    className="text-sm text-slate-500"
-                                >
-                                    MedhaBot is thinking...
-                                </p>
-                            </>
-                        )}
-                    </div>
-
-                    <form className="space-y-4" onSubmit={askQuestion}>
-                        <div className="flex flex-wrap gap-4">
-                            {MODES.map((item) => (
-                                <label
-                                    key={item.value}
-                                    className="flex items-center gap-2 text-sm"
-                                >
-                                    <input
-                                        type="radio"
-                                        name="mode"
-                                        checked={mode === item.value}
-                                        onChange={() => setMode(item.value)}
-                                    />
-                                    {item.label}
-                                </label>
-                            ))}
-                        </div>
-                        <textarea
-                            className="form-input"
-                            rows={4}
-                            maxLength={2000}
-                            aria-label="Your question"
-                            placeholder={
-                                chat
-                                    ? "Ask a follow-up question..."
-                                    : "Paste your question here..."
-                            }
-                            value={question}
-                            onChange={(event) =>
-                                setQuestion(event.target.value)
-                            }
-                            disabled={asking.busy}
-                        />
-                        <Feedback action={asking} />
-                        <Button
-                            type="submit"
-                            loading={asking.busy}
-                            disabled={
-                                busy ||
-                                !question.trim() ||
-                                (!chat && !subjectId)
-                            }
-                        >
-                            Ask MedhaBot
-                        </Button>
-                        <p className="text-xs text-slate-500">
-                            MedhaBot can make mistakes. Check important answers
-                            with your textbook or teacher.
-                        </p>
-                    </form>
                 </Panel>
+
+                <div ref={panelRef} className="min-w-0 scroll-my-3">
+                    <Panel>
+                        {chat ? (
+                            <h2 className="border-b pb-4 font-semibold">
+                                {chat.subjectId.name}
+                            </h2>
+                        ) : (
+                            <AcademicPicker
+                                subjectId={subjectId}
+                                onSubject={setSubjectId}
+                                showChapter={false}
+                            />
+                        )}
+
+                        <div
+                            ref={messagesRef}
+                            tabIndex={0}
+                            role="region"
+                            aria-label="Conversation"
+                            className="relative max-h-[max(16rem,calc(100dvh-25rem))] space-y-4 overflow-y-auto empty:hidden"
+                        >
+                            {chat?.messages.map((message, index) => (
+                                <div
+                                    key={index}
+                                    ref={
+                                        index === chat.messages.length - 2
+                                            ? lastQuestionRef
+                                            : null
+                                    }
+                                >
+                                    <ChatMessage
+                                        role={message.role}
+                                        content={message.content}
+                                    />
+                                </div>
+                            ))}
+                            {asking.busy && (
+                                <>
+                                    <ChatMessage role="user" content={question} />
+                                    <p className="text-sm text-slate-600">
+                                        MedhaBot is thinking...
+                                    </p>
+                                </>
+                            )}
+                        </div>
+
+                        <form className="space-y-4" onSubmit={askQuestion}>
+                            <div className="flex flex-wrap gap-2">
+                                {MODES.map((item) => (
+                                    <label
+                                        key={item.value}
+                                        className="flex cursor-pointer items-center gap-1 rounded-full border px-4 py-2 text-sm transition-colors hover:border-brand-600 has-checked:border-brand-700 has-checked:bg-emerald-50 has-checked:font-semibold"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="mode"
+                                            checked={mode === item.value}
+                                            onChange={() => setMode(item.value)}
+                                        />
+                                        {item.label}
+                                    </label>
+                                ))}
+                            </div>
+                            <textarea
+                                className="form-input"
+                                rows={3}
+                                maxLength={2000}
+                                aria-label="Your question"
+                                placeholder={
+                                    chat
+                                        ? "Ask a follow-up question..."
+                                        : "Paste your question here..."
+                                }
+                                value={question}
+                                onChange={(event) =>
+                                    setQuestion(event.target.value)
+                                }
+                                disabled={asking.busy}
+                            />
+                            <Feedback action={asking} />
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                                <Button
+                                    type="submit"
+                                    loading={asking.busy}
+                                    disabled={
+                                        busy ||
+                                        !question.trim() ||
+                                        (!chat && !subjectId)
+                                    }
+                                >
+                                    Ask MedhaBot
+                                </Button>
+                                <p className="min-w-0 flex-1 basis-60 text-xs text-slate-600">
+                                    MedhaBot can make mistakes. Check important
+                                    answers with your textbook or teacher.
+                                </p>
+                            </div>
+                        </form>
+                    </Panel>
+                </div>
             </div>
         </Page>
     );
@@ -209,42 +241,42 @@ export default function MedhaBot() {
 // The list of saved chats, each with an open and a delete button
 function ChatList({ chats, openId, disabled, onOpen, onDelete }) {
     if (chats.length === 0) {
-        return <p className="text-sm text-slate-500">No saved chats yet.</p>;
+        return <p className="text-sm text-slate-600">No saved chats yet.</p>;
     }
 
     return (
-        <ul className="space-y-2">
+        <ul className="max-h-60 space-y-2 overflow-y-auto lg:max-h-112">
             {chats.map((item) => (
                 <li
                     key={item._id}
                     className={
-                        "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm " +
+                        "flex items-center gap-1 rounded-xl border pr-1 pl-3 text-sm " +
                         (item._id === openId
-                            ? "border-brand-600 bg-slate-100"
-                            : "border-slate-200")
+                            ? "border-brand-700 bg-emerald-50"
+                            : "hover:border-brand-600")
                     }
                 >
                     <button
                         type="button"
-                        className="min-w-0 flex-1 text-left"
+                        className="min-w-0 flex-1 py-2 text-left"
                         disabled={disabled}
                         onClick={() => onOpen(item._id)}
                     >
-                        <span className="block truncate font-medium">
+                        <span className="block truncate font-semibold">
                             {item.title}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-600">
                             {item.subjectId.name}
                         </span>
                     </button>
                     <button
                         type="button"
-                        className="text-red-700"
+                        className="shrink-0 rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-700"
                         aria-label={`Delete chat: ${item.title}`}
                         disabled={disabled}
                         onClick={() => onDelete(item._id)}
                     >
-                        ✕
+                        <Trash2 size={16} />
                     </button>
                 </li>
             ))}
