@@ -2,8 +2,8 @@
 import { Link } from "react-router";
 
 const PRIORITY_STYLE = {
-    high: "border-red-300 bg-red-50",
-    medium: "border-amber-300 bg-amber-50",
+    high: "bg-red-100 text-red-800",
+    medium: "bg-amber-100 text-amber-800",
 };
 
 export default function Recommendation({ items }) {
@@ -17,21 +17,23 @@ export default function Recommendation({ items }) {
     }
 
     return (
-        <ul className="space-y-3">
+        <ul className="-mb-4 divide-y border-t">
             {items.map((item) => (
-                <li
-                    key={item.subjectId}
-                    className={
-                        "rounded-lg border p-4 " + PRIORITY_STYLE[item.priority]
-                    }
-                >
-                    <p className="font-semibold">
-                        {item.subjectName}
-                        <span className="ml-2 text-xs uppercase text-slate-600">
+                <li key={item.subjectId} className="py-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold">{item.subjectName}</h3>
+                        <span
+                            className={
+                                "inline-block rounded-full px-3 py-1 text-xs font-semibold first-letter:uppercase " +
+                                PRIORITY_STYLE[item.priority]
+                            }
+                        >
                             {item.priority} priority
                         </span>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed">
+                        {item.message}
                     </p>
-                    <p className="mt-1 text-sm">{item.message}</p>
                     {item.focusChapters.length > 0 && (
                         <p className="mt-2 text-sm text-slate-600">
                             Focus chapters:{" "}
@@ -41,7 +43,7 @@ export default function Recommendation({ items }) {
                         </p>
                     )}
                     <Link
-                        className="mt-2 inline-block text-sm font-semibold text-brand-700"
+                        className="mt-2 inline-block text-sm font-semibold text-brand-700 hover:underline"
                         to="/mock-exams"
                     >
                         Practice now →

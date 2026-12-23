@@ -72,7 +72,7 @@ export default function PerformanceAnalytics() {
 
     return (
         <Page title="Subject performance analytics">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatCard
                     label="Mock tests taken"
                     value={overview.totalTests}
@@ -83,7 +83,7 @@ export default function PerformanceAnalytics() {
                 />
                 <StatCard
                     label="Strongest subject"
-                    value={`${overview.strongestSubject || "—"}`}
+                    value={overview.strongestSubject || "—"}
                 />
                 <StatCard
                     label="Weakest subject"
@@ -97,7 +97,8 @@ export default function PerformanceAnalytics() {
                         Accuracy per mock test over time
                     </h2>
                     <select
-                        className="form-input w-auto"
+                        aria-label="Subject shown in the chart"
+                        className="form-input sm:w-auto"
                         value={subjectId}
                         onChange={(e) => setSubjectId(e.target.value)}
                     >
@@ -114,7 +115,7 @@ export default function PerformanceAnalytics() {
                     subjects={shownSubjects}
                     thresholds={data.thresholds}
                 />
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-600">
                     Each dot is one finished mock test. Dashed lines mark the
                     weak ({data.thresholds.weak}%) and strong (
                     {data.thresholds.strong}%) levels.
@@ -139,9 +140,11 @@ export default function PerformanceAnalytics() {
 // Small summary card with a label and a large value
 function StatCard({ label, value }) {
     return (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-sm text-slate-500">{label}</p>
-            <p className="mt-1 text-2xl font-bold text-brand-700">{value}</p>
+        <div className="rounded-2xl border bg-white p-4 shadow-xs sm:p-5">
+            <p className="text-sm text-slate-600">{label}</p>
+            <p className="mt-1 text-lg leading-snug font-bold text-brand-700 sm:text-xl">
+                {value}
+            </p>
         </div>
     );
 }

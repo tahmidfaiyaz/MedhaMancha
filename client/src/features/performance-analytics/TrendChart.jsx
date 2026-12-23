@@ -50,6 +50,7 @@ export default function TrendChart({ points, subjects, thresholds }) {
                             value: "Accuracy (%)",
                             angle: -90,
                             position: "insideLeft",
+                            fontSize: 12,
                         }}
                     />
                     <Tooltip
@@ -60,8 +61,8 @@ export default function TrendChart({ points, subjects, thresholds }) {
                     />
                     <Legend
                         verticalAlign="top"
-                        align="right"
-                        height={28}
+                        align="left"
+                        wrapperStyle={{ fontSize: 13, paddingBottom: 16 }}
                         formatter={(name) => (
                             <span className="text-slate-700">{name}</span>
                         )}
