@@ -12,7 +12,10 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
     try {
         await connectDB();
-        await require("./models/User").init();
+        const User = require("./models/User");
+        await User.init();
+        await require("./services/passwordMigration").assertPasswordsMigrated(User.collection);
+        await require("./models/Session").init();
         await require("./models/Notification").init();
         require("./services/notificationScheduler").start();
 
