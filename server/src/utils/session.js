@@ -1,36 +1,49 @@
-const { randomBytes } = require("node:crypto");
+// Login sessions: a random ID in the browser's cookie, and a matching record in MongoDB.
 
-// Opaque session IDs, not JWTs. This in-memory store is for local testing only.
-const sessions = new Map();
+const { createHash, randomBytes } = require("node:crypto");
+const Session = require("../models/Session");
+
 const COOKIE_NAME = "medhamancha_session";
 const MAX_AGE = 24 * 60 * 60 * 1000;
-const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" };
+const cookieOptions = {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production", // HTTPS only on the live site
+    path: "/"
+};
 
-function getSessionUserId(req) {
+// The database key of the request's session, or null if there is no cookie
+function sessionKey(req) {
     const id = req.cookies?.[COOKIE_NAME];
-    const session = sessions.get(id);
-    if (!session) return null;
-    if (session.expiresAt <= Date.now()) {
-        sessions.delete(id);
-        return null;
-    }
-    return session.userId;
+    return typeof id === "string" ? createHash("sha256").update(id).digest("hex") : null;
 }
 
-function setSession(req, res, userId) {
-    const now = Date.now();
-    for (const [id, session] of sessions) {
-        if (session.expiresAt <= now) sessions.delete(id);
-    }
-    sessions.delete(req.cookies?.[COOKIE_NAME]);
+async function getSessionUserId(req) {
+    const key = sessionKey(req);
+    if (!key) return null;
+    const session = await Session.findOne({ _id: key, expiresAt: { $gt: new Date() } });
+    return session ? String(session.userId) : null;
+}
+
+async function setSession(req, res, userId) {
+    await removeSession(req);
     const id = randomBytes(32).toString("hex");
-    sessions.set(id, { userId: String(userId), expiresAt: now + MAX_AGE });
+    await Session.create({
+        _id: createHash("sha256").update(id).digest("hex"),
+        userId,
+        expiresAt: new Date(Date.now() + MAX_AGE)
+    });
     res.cookie(COOKIE_NAME, id, { ...cookieOptions, maxAge: MAX_AGE });
 }
 
-function clearSession(req, res) {
-    sessions.delete(req.cookies?.[COOKIE_NAME]);
+async function clearSession(req, res) {
+    await removeSession(req);
     res.clearCookie(COOKIE_NAME, cookieOptions);
+}
+
+async function removeSession(req) {
+    const key = sessionKey(req);
+    if (key) await Session.deleteOne({ _id: key });
 }
 
 module.exports = { setSession, clearSession, getSessionUserId };

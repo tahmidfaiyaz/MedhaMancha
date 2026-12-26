@@ -1,5 +1,6 @@
 const User = require("../src/models/User");
 const ROLES = require("../src/constants/roles");
+const { hashPassword } = require("../src/utils/password");
 
 const seedUsers = async (subjects) => {
     const password = process.env.SEED_PASSWORD;
@@ -16,16 +17,9 @@ const seedUsers = async (subjects) => {
     }
 
     const createUserIfMissing = async (data) => {
-        const existingUser = await User.findOne({
-            email: data.email,
-        }).select("+password");
+        const existingUser = await User.findOne({ email: data.email });
 
         if (existingUser) {
-            if (!existingUser.password) {
-                throw new Error(
-                    "Existing account has no demo password; use a fresh demo database",
-                );
-            }
             if (existingUser.role !== data.role) {
                 throw new Error(`Seed account role conflict: ${data.email}`);
             }
@@ -36,7 +30,7 @@ const seedUsers = async (subjects) => {
 
         const user = await User.create({
             ...data,
-            password,
+            passwordHash: await hashPassword(password),
         });
 
         console.log(`Created user: ${user.email}`);

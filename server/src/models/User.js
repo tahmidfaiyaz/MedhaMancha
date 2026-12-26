@@ -98,9 +98,16 @@ const userSchema = new mongoose.Schema(
             match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         },
 
-        password: {
+        // Argon2id hash. The real password is never stored.
+        passwordHash: {
             type: String,
             required: true,
+            select: false
+        },
+
+        // Only in accounts made before hashing. Removed at their next login.
+        password: {
+            type: String,
             select: false
         },
 
@@ -142,6 +149,7 @@ const userSchema = new mongoose.Schema(
         toJSON: {
             transform: function (doc, ret) {
                 delete ret.password;
+                delete ret.passwordHash;
                 return ret;
             }
         }
