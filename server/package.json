@@ -7,8 +7,7 @@
     "test": "node --test",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node seed/seed.js",
-    "migrate:passwords": "node scripts/migrate-passwords.js"
+    "seed": "node seed/seed.js"
   },
   "keywords": [],
   "author": "",

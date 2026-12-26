@@ -5,7 +5,6 @@
 const LiveTest = require("../src/models/LiveTest");
 const Attempt = require("../src/models/LiveTestAttempt");
 const User = require("../src/models/User");
-const { hashPassword } = require("../src/utils/password");
 const ROLES = require("../src/constants/roles");
 const { BOARD_CODES } = require("../src/constants/academic");
 const { scoreAttempt } = require("../src/services/examScoring");
@@ -26,7 +25,7 @@ async function seedPeers() {
             user = await User.create({
                 name: `Demo Peer ${capital(boardCode)}`,
                 email,
-                passwordHash: await hashPassword(process.env.SEED_PASSWORD),
+                password: process.env.SEED_PASSWORD,
                 role: ROLES.STUDENT,
                 emailVerified: true,
                 academicProfile: { boardCode, level: "HSC", group: "science" }

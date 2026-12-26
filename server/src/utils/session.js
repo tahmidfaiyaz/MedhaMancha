@@ -1,57 +1,36 @@
-const { randomBytes, createHash } = require("node:crypto");
+const { randomBytes } = require("node:crypto");
+
+// Opaque session IDs, not JWTs. This in-memory store is for local testing only.
+const sessions = new Map();
 const COOKIE_NAME = "medhamancha_session";
 const MAX_AGE = 24 * 60 * 60 * 1000;
-const validId = id => typeof id === "string" && /^[a-f0-9]{64}$/.test(id);
-const digest = id => createHash("sha256").update(id).digest("hex");
+const cookieOptions = { httpOnly: true, sameSite: "lax", path: "/" };
 
-function cookieOptions() {
-    return {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production" ||
-            (process.env.APP_ORIGIN || "").startsWith("https://"),
-        path: "/"
-    };
+function getSessionUserId(req) {
+    const id = req.cookies?.[COOKIE_NAME];
+    const session = sessions.get(id);
+    if (!session) return null;
+    if (session.expiresAt <= Date.now()) {
+        sessions.delete(id);
+        return null;
+    }
+    return session.userId;
 }
 
-// The model can be injected for isolated tests; production uses MongoDB.
-function createSessionService(Session, now = Date.now) {
-    async function getSessionUserId(req) {
-        const id = req.cookies?.[COOKIE_NAME];
-        if (!validId(id)) return null;
-        // Reject expired sessions even before MongoDB's TTL cleanup runs.
-        const session = await Session.findOne({
-            _id: digest(id), expiresAt: { $gt: new Date(now()) }
-        }).select("userId").lean();
-        return session ? String(session.userId) : null;
+function setSession(req, res, userId) {
+    const now = Date.now();
+    for (const [id, session] of sessions) {
+        if (session.expiresAt <= now) sessions.delete(id);
     }
-
-    async function setSession(req, res, userId) {
-        const previous = req.cookies?.[COOKIE_NAME];
-        if (validId(previous)) await Session.deleteOne({ _id: digest(previous) });
-        const id = randomBytes(32).toString("hex");
-        await Session.create({ _id: digest(id), userId, expiresAt: new Date(now() + MAX_AGE) });
-        res.cookie(COOKIE_NAME, id, { ...cookieOptions(), maxAge: MAX_AGE });
-    }
-
-    async function clearSession(req, res) {
-        const id = req.cookies?.[COOKIE_NAME];
-        if (validId(id)) await Session.deleteOne({ _id: digest(id) });
-        res.clearCookie(COOKIE_NAME, cookieOptions());
-    }
-
-    return { setSession, clearSession, getSessionUserId };
+    sessions.delete(req.cookies?.[COOKIE_NAME]);
+    const id = randomBytes(32).toString("hex");
+    sessions.set(id, { userId: String(userId), expiresAt: now + MAX_AGE });
+    res.cookie(COOKIE_NAME, id, { ...cookieOptions, maxAge: MAX_AGE });
 }
 
-// Lazy loading lets tests exercise the actual service against a test store.
-let service;
-function current() {
-    if (!service) service = createSessionService(require("../models/Session"));
-    return service;
+function clearSession(req, res) {
+    sessions.delete(req.cookies?.[COOKIE_NAME]);
+    res.clearCookie(COOKIE_NAME, cookieOptions);
 }
-module.exports = {
-    createSessionService,
-    setSession: (...args) => current().setSession(...args),
-    clearSession: (...args) => current().clearSession(...args),
-    getSessionUserId: (...args) => current().getSessionUserId(...args)
-};
+
+module.exports = { setSession, clearSession, getSessionUserId };

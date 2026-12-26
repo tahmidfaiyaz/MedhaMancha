@@ -1,5 +1,4 @@
 const User = require("../src/models/User");
-const { hashPassword } = require("../src/utils/password");
 const ROLES = require("../src/constants/roles");
 
 const seedUsers = async (subjects) => {
@@ -19,12 +18,12 @@ const seedUsers = async (subjects) => {
     const createUserIfMissing = async (data) => {
         const existingUser = await User.findOne({
             email: data.email,
-        }).select("+passwordHash");
+        }).select("+password");
 
         if (existingUser) {
-            if (!existingUser.passwordHash) {
+            if (!existingUser.password) {
                 throw new Error(
-                    "Existing account needs password migration; run npm run migrate:passwords",
+                    "Existing account has no demo password; use a fresh demo database",
                 );
             }
             if (existingUser.role !== data.role) {
@@ -37,7 +36,7 @@ const seedUsers = async (subjects) => {
 
         const user = await User.create({
             ...data,
-            passwordHash: await hashPassword(password),
+            password,
         });
 
         console.log(`Created user: ${user.email}`);

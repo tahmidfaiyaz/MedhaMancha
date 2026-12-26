@@ -38,7 +38,6 @@ const runSeed = async () => {
         }
 
         const User = require("../src/models/User");
-        await require("../src/services/passwordMigration").assertPasswordsMigrated(User.collection);
         const Subject = require("../src/models/Subject");
         const Chapter = require("../src/models/Chapter");
         const Question = require("../src/models/Question");

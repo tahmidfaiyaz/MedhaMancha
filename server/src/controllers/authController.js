@@ -2,7 +2,6 @@ const User = require("../models/User");
 const ROLES = require("../constants/roles");
 const { validateRegistration, validateLogin } = require("../validators/authValidators");
 const { setSession, clearSession } = require("../utils/session");
-const { hashPassword, verifyPassword } = require("../utils/password");
 const toPublicUser = require("../utils/userResponse");
 
 const register = async (req, res, next) => {
@@ -17,10 +16,11 @@ const register = async (req, res, next) => {
             return res.status(409).json({ success: false, message: "Email is already registered" });
         }
 
+        // Plain-text passwords are for the isolated local classroom database only.
         const user = await User.create({
             name: name.trim(),
             email: normalizedEmail,
-            passwordHash: await hashPassword(password),
+            password,
             role: ROLES.STUDENT,
             academicProfile
         });
@@ -43,9 +43,9 @@ const login = async (req, res, next) => {
         const { email, password } = req.body;
         const user = await User.findOne({
             email: email.trim().toLowerCase()
-        }).select("+passwordHash");
+        }).select("+password");
 
-        if (!await verifyPassword(password, user?.passwordHash) || !user) {
+        if (!user || user.password !== password) {
             return res.status(401).json({ success: false, message: "Invalid email or password" });
         }
 
@@ -53,7 +53,7 @@ const login = async (req, res, next) => {
             return res.status(403).json({ success: false, message: "Account is unavailable" });
         }
 
-        await setSession(req, res, user._id);
+        setSession(req, res, user._id);
         return res.json({ success: true, message: "Login successful", data: toPublicUser(user) });
     } catch (error) {
         next(error);
@@ -66,13 +66,9 @@ const getMe = (req, res) => res.json({
     data: toPublicUser(req.user)
 });
 
-const logout = async (req, res, next) => {
-    try {
-        await clearSession(req, res);
-        return res.json({ success: true, message: "Logout successful" });
-    } catch (error) {
-        next(error);
-    }
+const logout = (req, res) => {
+    clearSession(req, res);
+    return res.json({ success: true, message: "Logout successful" });
 };
 
 module.exports = { register, login, getMe, logout };

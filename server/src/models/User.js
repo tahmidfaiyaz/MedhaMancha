@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 
-const { HASH_PATTERN } = require("../utils/password");
 const ROLES = require("../constants/roles");
 
 const {
@@ -99,11 +98,10 @@ const userSchema = new mongoose.Schema(
             match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         },
 
-        passwordHash: {
+        password: {
             type: String,
             required: true,
-            select: false,
-            match: HASH_PATTERN
+            select: false
         },
 
         role: {
@@ -144,7 +142,6 @@ const userSchema = new mongoose.Schema(
         toJSON: {
             transform: function (doc, ret) {
                 delete ret.password;
-                delete ret.passwordHash;
                 return ret;
             }
         }
