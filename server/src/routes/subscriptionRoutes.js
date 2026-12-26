@@ -1,0 +1,15 @@
+const router=require("express").Router();
+const {requireAuth,requireRoles}=require("../middleware/authMiddleware");
+const {requirePremium}=require("../middleware/premiumAccess");
+const controller=require("../controllers/subscriptionController");
+router.use("/billing",requireAuth,requireRoles("student"));
+router.get("/billing/me",controller.me);
+router.post("/billing/preview",controller.preview);
+router.post("/billing/checkout",controller.checkout);
+router.post("/billing/confirm",controller.confirm);
+router.post("/billing/refresh",controller.refresh);
+router.post("/billing/cancel-checkout",controller.cancelPending);
+router.patch("/billing/renewal",controller.setCancel);
+router.get("/billing/answer-keys",requirePremium,controller.answerKeys);
+router.get("/billing/answer-keys/:id",requirePremium,controller.downloadKey);
+module.exports=router;

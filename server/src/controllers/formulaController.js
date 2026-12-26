@@ -77,6 +77,10 @@ async function load(req) {
     const item = await Formula.findById(id(req.params.id));
     check(item, 404, "Formula not found");
     check(item.status === "published" || req.user.role === "admin" || same(item.createdBy, req.user._id), 403, "Formula unavailable");
+    if (req.user.role === "student") {
+        const allowed = await allowedChapters(req.user);
+        check(allowed.some(x => same(x, item.chapterId)), 403, "Formula outside your academic profile");
+    }
     return item;
 }
 

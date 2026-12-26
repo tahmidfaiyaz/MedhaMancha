@@ -73,6 +73,12 @@ export default function StudyMaterials() {
     }
     return <Page title="Study notes & syllabus directory">
         <Panel>
+            {!staff && <div className="flex items-center justify-between gap-3">
+                <h2 className="font-bold">Find study materials</h2>
+                <button type="button" disabled={!(subjectId || chapterId || boardCode || kind || q)}
+                    className="text-sm font-bold text-brand-700 hover:underline disabled:text-slate-500 disabled:no-underline"
+                    onClick={() => { setSubject(""); setChapter(""); setBoard(""); setKind(""); setQ(""); }}>Clear filters</button>
+            </div>}
             <AcademicPicker
                 subjectId={subjectId}
                 chapterId={chapterId}
@@ -133,18 +139,19 @@ export default function StudyMaterials() {
                 }}>Cancel edit</Button>}
             </form>
         </Panel>}
+        {!list.data && !list.error && <p role="status" className="text-slate-600">Loading study materials…</p>}
         {(list.data || []).map(item => <Panel key={item._id}>
             <h2 className="text-xl font-semibold">{item.title}</h2>
             <p className="text-sm text-slate-500">{item.chapterId?.name} · {item.materialType} · {item.status} · {item.boardCodes.join(", ") || "All boards"}</p>
             <p className="whitespace-pre-wrap">{item.description}</p>
             <div className="flex flex-wrap gap-2">
                 <Button disabled={action.busy} onClick={() => action.run(() => openPdf(`/study-materials/${item._id}/file`), "PDF opened")}>Preview</Button>
-                <Button disabled={action.busy} onClick={() => action.run(() => openPdf(`/study-materials/${item._id}/file`, true), "Download started")}>Download</Button>
-                {!staff && hasMember(3) && <Button disabled={action.busy} onClick={() => action.run(() => request("post", "/bookmarks", {
+                <Button variant="secondary" disabled={action.busy} onClick={() => action.run(() => openPdf(`/study-materials/${item._id}/file`, true), "Download started")}>Download</Button>
+                {!staff && hasMember(3) && <Button variant="secondary" disabled={action.busy} onClick={() => action.run(() => request("post", "/bookmarks", {
                     targetType: "studyMaterial",
                     targetId: item._id
                 }), "Bookmarked")}>Bookmark</Button>}
-                {!staff && hasMember(4) && <Link className="primary-link" to={`/report-content?targetType=studyMaterial&targetId=${item._id}&targetVersion=${item.version}`}>Report error</Link>}
+                {!staff && hasMember(4) && <Link className="self-center p-2 text-sm font-semibold text-slate-600 hover:underline" to={`/report-content?targetType=studyMaterial&targetId=${item._id}&targetVersion=${item.version}`}>Report error</Link>}
                 {staff && <Button onClick={() => {
                     setEditing(item._id);
                     setTitle(item.title);

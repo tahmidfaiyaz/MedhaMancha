@@ -1,5 +1,8 @@
 import { MockExam, ExamSession } from "./exams/MockExam";
 import { ExamHistory, ExamReview } from "./exams/ExamReview";
+import { lazy } from "react";
+
+// Load charting and math rendering only when a student opens the tool.
 
 export default [
     {
@@ -27,5 +30,17 @@ export default [
         roles: ["student"],
         Component: ExamReview,
         hidden: true,
+    },
+    {
+        path: "/performance-analytics",
+        title: "Performance analytics",
+        roles: ["student"],
+        Component: lazy(() => import("./performance-analytics/PerformanceAnalytics")),
+    },
+    {
+        path: "/medhabot",
+        title: "MedhaBot",
+        roles: ["student"],
+        Component: lazy(() => import("./medhabot/MedhaBot")),
     },
 ];

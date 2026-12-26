@@ -46,6 +46,7 @@ const runSeed = async () => {
         const seedChapters = require("./chapters.seed");
         const seedUsers = require("./users.seed");
         const seedQuestions = require("./questions.seed");
+        const seedLiveTests = require("./liveTests.seed");
 
         await Promise.all([
             User.init(),
@@ -60,6 +61,7 @@ const runSeed = async () => {
 
         await seedUsers(subjects);
         await seedQuestions(subjects);
+        await seedLiveTests(subjects);
 
         console.log(
             "MedhaMancha seeding completed successfully"

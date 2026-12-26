@@ -1,6 +1,10 @@
 // Shared React UI components, API requests and data/action hooks.
 
 import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { ChevronRight } from "lucide-react";
+import toolInfo from "./toolInfo";
+import dashboardPath from "../utils/dashboardPath";
 import api from "../api/axios";
 import useAuth from "../hooks/useAuth";
 import getApiError from "../utils/getApiError";
@@ -118,15 +122,23 @@ export function Feedback({ action, error }) {
 
 // Render a consistent page wrapper and heading.
 export function Page({ title, children }) {
-    return <main className="mx-auto max-w-6xl px-5 py-8 space-y-5">
-        <h1 className="text-3xl font-bold text-brand-700">{title}</h1>
+    const { user } = useAuth();
+    const { pathname } = useLocation();
+    const { Icon, group } = toolInfo(pathname);
+    return <main className="feature-page mx-auto max-w-6xl space-y-5 px-4 pt-7 pb-16 sm:px-6">
+        <Link className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
+            to={dashboardPath(user)}>Dashboard <ChevronRight size={16}/></Link>
+        <div className="mb-7 flex items-center gap-4">
+            <span className="tool-icon" data-group={group}><Icon size={25}/></span>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>
+        </div>
         {children}
     </main>;
 }
 
 // Render a reusable content section.
 export function Panel({ children }) {
-    return <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">{children}</section>;
+    return <section className="min-w-0 space-y-4 rounded-2xl border bg-white p-4 shadow-xs sm:p-6">{children}</section>;
 }
 
 // Connect a shared form field to a simple value-change handler.
@@ -182,7 +194,7 @@ export function AcademicPicker({
     }) : "/subjects");
     const chapters = useData(subjectId ? query("/chapters", { subjectId }) : null);
     const rows = (subjects.data || []).filter(row => user.role !== "educator" || user.educatorProfile?.subjectIds?.includes(row._id));
-    return <div className="grid gap-4 sm:grid-cols-2">
+    return <div className={showChapter ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
         <Field
             label="Subject"
             value={subjectId}

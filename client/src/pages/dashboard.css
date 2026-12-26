@@ -1,0 +1,38 @@
+.welcome {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px clamp(20px, 4vw, 54px); gap: 18px; background: #ddf5eb; border-radius: 25px;
+    overflow-wrap: anywhere;
+}
+.welcome img { width: 29%; max-width: 294px; }
+.categories { display: flex; flex-wrap: wrap; gap: 9px; margin: 20px 0 24px; }
+.categories button {
+    border-radius: 99px; background: white; padding: 9px 17px; font-weight: 650;
+    color: #405261; border: 1px solid #dce5e5; font-size: 15px;
+}
+.categories button[aria-pressed="true"] { background: var(--color-ink); color: white; border-color: transparent; }
+.categories button:hover { border-color: var(--color-brand-600); }
+.dashboard-card {
+    display: flex; align-items: center; gap: 16px; background: white;
+    border: 1px solid #dce5e5; border-radius: 18px; padding: 22px 18px;
+    box-shadow: 0 2px 3px #1f483804;
+}
+.dashboard-card:hover { border-color: #78b1a4; transform: translateY(-2px); box-shadow: 0 6px 18px #1f48380d; }
+.dashboard-card h3 { font-weight: 750; font-size: 18px; margin-bottom: 5px; }
+.dashboard-card p { font-size: 14px; color: #566679; }
+.tool-icon {
+    flex: none; display: grid; place-items: center; width: 48px; height: 48px;
+    background: #dff7ec; color: #04715d; border-radius: 15px;
+}
+.tool-icon[data-group="Practice"], .tool-icon[data-group="Review"] { background: #eee8fd; color: #7044ba; }
+.tool-icon[data-group="Progress"] { background: #ffefcc; color: #914e09; }
+.tool-icon[data-group="Community"] { background: #e5f0ff; color: #315baa; }
+.tool-icon[data-group="Account"] { background: #ffebe5; color: #a5452a; }
+@media (max-width: 759px) {
+    .welcome img { display: none; }
+    .welcome a { font-size: 14px; padding: 10px; }
+    .categories button { font-size: 14px; padding: 8px 14px; }
+    .dashboard-card { padding: 17px 14px; gap: 12px; }
+}
+@media (max-width: 420px) {
+    .welcome a { width: 100%; }
+}

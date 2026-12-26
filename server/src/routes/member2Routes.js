@@ -3,9 +3,17 @@ const router = require("express").Router();
 const { requireAuth, requireRoles } = require("../middleware/authMiddleware");
 const exam = require("../controllers/examController");
 const attempt = require("../controllers/examAttemptController");
+const analytics = require("../controllers/analyticsController");
+const medhabot = require("../controllers/medhabotController");
+const { askLimits } = require("../middleware/medhabotMiddleware");
+const { requirePremium } = require("../middleware/premiumAccess");
 
 // Apply authorization middleware to the matching routes
-router.use(["/exams", "/exam-attempts"], requireAuth, requireRoles("student"));
+router.use(
+    ["/exams", "/exam-attempts", "/analytics", "/medhabot"],
+    requireAuth,
+    requireRoles("student"),
+);
 
 // Exam config routes
 
@@ -28,5 +36,21 @@ router.post("/exam-attempts/:id/events", attempt.event); // record a focus chang
 router.post("/exam-attempts/:id/submit", attempt.submit); // submit exam
 
 router.get("/exam-attempts/:id/result", attempt.result); // get exam result
+
+// Performance analytics routes
+
+router.get("/analytics/me", analytics.summary); // get the student's subject performance analytics
+
+// MedhaBot routes (premium students only)
+
+router.use("/medhabot", requirePremium);
+
+router.get("/medhabot/chats", medhabot.list); // list the student's saved chats
+
+router.get("/medhabot/chats/:id", medhabot.detail); // open one chcat
+
+router.post("/medhabot/ask", askLimits, medhabot.ask); // ask MedhaBot a question
+
+router.delete("/medhabot/chats/:id", medhabot.remove); // delete one chat
 
 module.exports = router;

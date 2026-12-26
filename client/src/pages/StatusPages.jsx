@@ -11,12 +11,17 @@ function MessagePage({ title, message, children }) {
 }
 
 export function LoadingPage() {
-    return <MessagePage title="Loading" message="Checking your session…" />;
+    return <p role="status" className="flex items-center justify-center gap-3 py-24 font-semibold text-brand-700">
+        <span className="size-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" /> Loading…
+    </p>;
 }
 
 export function SessionErrorPage({ message }) {
     return <MessagePage title="Connection problem" message={message}>
-        <button className="primary-link" onClick={() => window.location.reload()}>Try again</button>
+        <div className="flex justify-center gap-3">
+            <Link className="secondary-link" to="/">Home</Link>
+            <button className="primary-link" onClick={() => window.location.reload()}>Try again</button>
+        </div>
     </MessagePage>;
 }
 

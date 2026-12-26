@@ -25,6 +25,7 @@ router.get("/study-plans/me", plan.getPlan);
 
 // PUT saves the full resource.
 router.put("/study-plans/me", plan.savePlan);
+router.delete("/study-plans/me/chapter-plan", plan.deleteChapterPlan);
 
 router.get("/chapter-progress", plan.progress);
 
@@ -39,4 +40,32 @@ router.get("/formulas/:id", requireAuth, formulas.detail);
 
 router.patch("/formulas/:id", requireAuth, staff, formulas.update);
 
+// Personal curriculum catalogue and tracks, protected by student ownership.
+const catalog = require("../controllers/studyCatalogController");
+router.get("/study-catalog", requireAuth, requireRoles("student"), catalog.list);
+router.post("/study-catalog", requireAuth, requireRoles("student"), catalog.suggest);
+router.put("/study-plans/me/tracks", plan.saveTrack);
+router.delete("/study-plans/me/tracks/:trackId", plan.deleteTrack);
+router.patch("/study-plans/me/tasks/:taskId", plan.updateTask);
+
+// Module 2 uses the same registered router; no shared app.js edit required.
+const discussions = require("../controllers/discussionController");
+const replies = require("../controllers/replyController");
+const moderation = require("../controllers/moderationController");
+router.use("/forum", requireAuth);
+router.get("/forum/discussions", discussions.list);
+router.post("/forum/discussions", requireRoles("student"), discussions.create);
+router.get("/forum/discussions/:id", discussions.detail);
+router.post("/forum/discussions/:id/replies", replies.create);
+router.patch("/forum/replies/:id/vote", replies.vote);
+router.patch("/forum/replies/:id/verify", replies.verify);
+router.get("/forum/access", moderation.access);
+router.post("/forum/reports", moderation.report);
+router.get("/forum/reports", moderation.list);
+router.patch("/forum/reports/:id", moderation.review);
+router.get("/forum/warnings", moderation.warnings);
+router.get("/forum/educators", moderation.educators);
+router.patch("/forum/moderators/:id", moderation.assign);
+router.patch("/forum/suspend/:id", moderation.suspend);
+router.use(require("./subscriptionRoutes"));
 module.exports = router;
