@@ -10,15 +10,32 @@ const chapterRoutes = require("./routes/chapterRoutes");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 
+const cronRoutes = require("./routes/cronRoutes");
+const connectDB = require("./config/db");
+const { runOnVercel } = require("./services/notificationScheduler");
 const csrfProtection = require("./middleware/csrfMiddleware");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const app = express();
 
+// Behind Vercel's proxy, read the visitor's real IP address (used by the login limit).
+if (process.env.VERCEL) app.set("trust proxy", 1);
+
 // Apply the existing HTTP security headers.
 app.use(helmet({
     strictTransportSecurity: process.env.NODE_ENV === "production"
 }));
+
+// Vercel starts this file directly, so make sure the database is connected first.
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+    } catch (error) {
+        console.error("Database connection failed:", error.message);
+        return res.status(503).json({ success: false, message: "Database is unavailable" });
+    }
+    next();
+});
 
 // Allow local PDF/image data URLs within the feature upload limits.
 app.post("/webhooks/stripe", express.raw({ type: "application/json" }), require("./services/stripeService").webhook);
@@ -30,6 +47,10 @@ app.use("/health", healthRoutes);
 
 // Keep existing request protection for every API, including Module 1.
 app.use("/api/v1", csrfProtection);
+
+// Notification worker on Vercel (locally, server.js runs it every minute).
+app.use("/api/v1/cron", cronRoutes);
+if (process.env.VERCEL) app.use("/api/v1", runOnVercel);
 
 app.use(["/api/v1/auth", "/api/v1/users"], (req, res, next) => {
     res.set("Cache-Control", "no-store");

@@ -4,7 +4,7 @@ const { getSessionUserId } = require("../utils/session");
 
 const requireAuth = async (req, res, next) => {
     try {
-        const userId = getSessionUserId(req);
+        const userId = await getSessionUserId(req);
         if (!userId) {
             return res.status(401).json({ success: false, message: "Authentication required" });
         }

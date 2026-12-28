@@ -9,12 +9,12 @@ const {BASE_AMOUNT,CURRENCY,stripeId,subscriptionOfInvoice,periodEnd,isTerminal}
 
 function stripeClient() {
     const key = process.env.STRIPE_SECRET_KEY || "";
-    check(process.env.NODE_ENV === "development" && /^(sk|rk)_test_/.test(key), 503, "Set a Stripe test-mode secret key in server/.env");
+    check(/^(sk|rk)_test_/.test(key), 503, "Set a Stripe test-mode secret key in the server settings");
     return require("stripe")(key, {maxNetworkRetries:2, timeout:20000});
 }
 function origin() {
     const value = new URL(process.env.APP_ORIGIN || "http://localhost:5173");
-    check(["localhost","127.0.0.1"].includes(value.hostname) && ["http:","https:"].includes(value.protocol),503,"This demo requires a local APP_ORIGIN");
+    check(value.protocol==="https:" || ["localhost","127.0.0.1"].includes(value.hostname),503,"APP_ORIGIN must be an https address or localhost");
     return value.origin;
 }
 function promoService() {

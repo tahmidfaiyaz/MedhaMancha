@@ -6,6 +6,8 @@ const Chapter = require("../models/Chapter");
 const Subject = require("../models/Subject");
 const ChapterProgress = require("../models/ChapterProgress");
 const Attempt = require("../models/ExamAttempt");
+const JobLock = require("../models/JobLock");
+const { waitUntil } = require("@vercel/functions");
 
 const { sendMailtrapEmail } = require("./emailService");
 
@@ -549,6 +551,19 @@ async function sendDueEmail(now) {
         }
 
 
+        // Reserve this email first, so two running servers never send it twice.
+        const reserved = await Notification.updateOne(
+            {
+                _id: alert._id,
+                emailSentAt: null,
+                emailRetryAt: alert.emailRetryAt
+            },
+            { $set: { emailRetryAt: new Date(now.getTime() + 60 * 60 * 1000) } }
+        );
+
+        if (!reserved.modifiedCount) continue;
+
+
         const subject = alert.title;
 
 
@@ -638,56 +653,99 @@ async function sendDueEmail(now) {
 // Start the automatic notification worker
 // ------------------------------------
 
+let busy = false;
+
+
+async function runOnce() {
+
+    // Prevent overlapping scheduler executions.
+    if (busy) return;
+
+
+    busy = true;
+
+
+    try {
+
+        const now = new Date();
+
+
+        // Generate eligible notifications.
+        await scan(now);
+
+
+        // Deliver pending email notifications.
+        await sendDueEmail(now);
+
+
+    } catch (error) {
+
+        console.warn(
+
+            "Notification worker failed:",
+
+            error.name
+        );
+
+
+    } finally {
+
+        busy = false;
+    }
+}
+
+
+// Local server: run now, then every 60 seconds.
 function start() {
 
-    let busy = false;
+    void runOnce();
+
+    setInterval(runOnce, 60000).unref();
+}
 
 
-    const tick = async () => {
+// ------------------------------------
+// Vercel: timers do not keep running, so visits start the worker instead
+// ------------------------------------
 
-        // Prevent overlapping scheduler executions.
-        if (busy) return;
-
-
-        busy = true;
+let nextCheck = 0;
 
 
-        try {
+// Run the worker if no copy of the server has run it in the last minute.
+async function runIfDue() {
 
-            const now = new Date();
+    if (Date.now() < nextCheck) return;
 
-
-            // Generate eligible notifications.
-            await scan(now);
-
-
-            // Deliver pending email notifications.
-            await sendDueEmail(now);
+    nextCheck = Date.now() + 60000;
 
 
-        } catch (error) {
+    try {
 
-            console.warn(
+        await JobLock.updateOne(
+            { _id: "notifications", lastRunAt: { $lte: new Date(Date.now() - 60000) } },
+            { $set: { lastRunAt: new Date() } },
+            { upsert: true }
+        );
 
-                "Notification worker failed:",
+    } catch (error) {
 
-                error.name
-            );
+        // 11000 means another copy ran it less than a minute ago.
+        if (error.code !== 11000) console.warn("Notification lock failed:", error.name);
 
-
-        } finally {
-
-            busy = false;
-        }
-    };
-
-
-    // Run immediately when the backend starts.
-    void tick();
+        return;
+    }
 
 
-    // Repeat every 60 seconds.
-    setInterval(tick, 60000).unref();
+    await runOnce();
+}
+
+
+// Middleware: the visitor gets their page at once, and the worker continues in the background.
+function runOnVercel(req, res, next) {
+
+    waitUntil(runIfDue());
+
+    next();
 }
 
 
@@ -695,6 +753,10 @@ function start() {
 module.exports = {
 
     start,
+
+    runOnce,
+
+    runOnVercel,
 
     enqueue,
 
