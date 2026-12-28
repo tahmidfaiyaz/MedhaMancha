@@ -2,7 +2,8 @@ const mongoose = require("mongoose");
 
 const getHealth = async (req, res) => {
     try {
-        if (mongoose.connection.readyState !== 1) {
+        // A stale heartbeat does not necessarily mean the driver is unreachable.
+        if (!mongoose.connection.db) {
             return res.status(503).json({
                 success: false,
                 message: "Database is unavailable",
@@ -10,7 +11,7 @@ const getHealth = async (req, res) => {
             });
         }
 
-        await mongoose.connection.db.admin().ping();
+        await mongoose.connection.db.admin().ping({ timeoutMS: 5000 });
 
         return res.status(200).json({
             success: true,
