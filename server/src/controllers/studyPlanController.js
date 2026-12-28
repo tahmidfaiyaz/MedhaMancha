@@ -4,6 +4,7 @@ const Catalog = require("../models/StudyCatalog");
 const { programmes, normalize } = require("../utils/studyCatalog");
 const StudyPlan = require("../models/StudyPlan");
 const Notification = require("../models/Notification");
+const { onStudyPlanChanged } = require("../services/notificationScheduler");
 const ChapterProgress = require("../models/ChapterProgress");
 const { allowedChapters } = require("./bookmarkController");
 const { check, id, text, integer, choice, same, ok, route, chapter, subtopic } = require("../utils/module1");
@@ -35,6 +36,7 @@ const savePlan = route(async (req, res) => {
         new: true,
         runValidators: true
     });
+    await onStudyPlanChanged(req.user._id);
     ok(res, item);
 });
 
@@ -126,6 +128,7 @@ const setProgress = route(async (req, res) => {
         new: true,
         runValidators: true
     });
+    if (patch.completionStatus !== undefined) await onStudyPlanChanged(req.user._id);
     ok(res, item);
 });
 
@@ -178,6 +181,7 @@ const saveTrack = route(async (req, res) => {
     if (previous) previous.set(data);
     else plan.tracks.push(data);
     await plan.save();
+    await onStudyPlanChanged(req.user._id);
     ok(res, plan, "Study preferences saved");
 });
 
@@ -199,6 +203,7 @@ const updateTask = route(async (req, res) => {
     }
     if (req.body.rating !== undefined) task.rating = choice(req.body.rating, ["", "weak", "reviewed", "mastered"]);
     await plan.save();
+    if (req.body.completed !== undefined) await onStudyPlanChanged(req.user._id);
     ok(res, plan);
 });
 

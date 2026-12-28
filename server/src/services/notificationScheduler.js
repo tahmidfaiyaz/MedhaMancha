@@ -126,28 +126,30 @@ function scheduleRenewal(
 }
 
 
-// Check all active students for notifications.
-async function scan(now = new Date()) {
+// Synchronize one student's plans. Both the scheduler and plan writes use this
+// path. The short database lease prevents concurrent scans from creating revisions
+// for the same student at the same time.
+async function syncStudentReminders(userId, { wait = false, now = new Date() } = {}) {
+    const lockId = "syllabus:" + userId;
+    const deadline = Date.now() + (wait ? 5000 : 0);
+    let lease;
+    while (true) {
+        lease = new Date();
+        try {
+            await JobLock.updateOne(
+                { _id: lockId, lastRunAt: { $lte: new Date(lease.getTime() - 120000) } },
+                { $set: { lastRunAt: lease } },
+                { upsert: true }
+            );
+            break;
+        } catch (error) {
+            if (error.code !== 11000) throw error;
+            if (Date.now() >= deadline) return false;
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+    }
 
-    const week = previousWeek(now);
-
-    const students = User.find({
-
-        role: "student",
-
-        accountStatus: "active"
-
-    })
-        .select("_id")
-        .lean()
-        .cursor();
-
-
-    for await (const student of students) {
-
-        const userId = student._id;
-
-
+    try {
         // Retrieve original and personalized study plans.
         const plans = await StudyPlan.find({ userId })
 
@@ -323,7 +325,57 @@ async function scan(now = new Date()) {
 
             now
         );
+        return true;
+    } finally {
+        await JobLock.deleteOne({ _id: lockId, lastRunAt: lease });
+    }
+}
 
+// A successful user write reconciles only that student's syllabus cards. Email
+// delivery keeps the existing reservation and retry rules, and runs in the
+// background so the save does not depend on the mail provider.
+async function onStudyPlanChanged(userId) {
+    try {
+        const synchronized = await syncStudentReminders(userId, { wait: true });
+        if (!synchronized) {
+            console.warn("Study plan reminder sync deferred: busy");
+            return;
+        }
+        const delivery = sendDueEmail(new Date(), { userId, type: "syllabus" })
+            .catch(error => console.warn("Study plan email deferred:", error.name));
+
+        if (process.env.VERCEL) waitUntil(delivery);
+        else void delivery;
+    } catch (error) {
+        // The student's plan was already saved; the regular worker can retry.
+        console.warn("Study plan reminder sync deferred:", error.name);
+    }
+}
+
+
+// Check all active students for notifications.
+async function scan(now = new Date()) {
+
+    const week = previousWeek(now);
+
+    const students = User.find({
+
+        role: "student",
+
+        accountStatus: "active"
+
+    })
+        .select("_id")
+        .lean()
+        .cursor();
+
+
+    for await (const student of students) {
+
+        const userId = student._id;
+
+
+        await syncStudentReminders(userId, { now });
 
         // ------------------------------------
         // 3. Weekly progress report
@@ -409,7 +461,7 @@ async function scan(now = new Date()) {
 // 4. Automatic email delivery
 // ------------------------------------
 
-async function sendDueEmail(now) {
+async function sendDueEmail(now, scope = {}) {
 
     const provider = process.env.NOTIFICATION_EMAIL;
 
@@ -497,6 +549,7 @@ async function sendDueEmail(now) {
 
     // Find eligible notifications that have not been emailed.
     const due = await Notification.find({
+        ...scope,
 
         dueAt: { $lte: now },
 
@@ -555,6 +608,7 @@ async function sendDueEmail(now) {
         const reserved = await Notification.updateOne(
             {
                 _id: alert._id,
+                archivedAt: null,
                 emailSentAt: null,
                 emailRetryAt: alert.emailRetryAt
             },
@@ -762,5 +816,7 @@ module.exports = {
 
     scheduleLiveTest,
 
-    scheduleRenewal
+    scheduleRenewal,
+
+    onStudyPlanChanged
 };
