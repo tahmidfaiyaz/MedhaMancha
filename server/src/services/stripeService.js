@@ -10,12 +10,7 @@ const {BASE_AMOUNT,CURRENCY,stripeId,subscriptionOfInvoice,periodEnd,isTerminal}
 function stripeClient() {
     const key = process.env.STRIPE_SECRET_KEY || "";
     check(/^(sk|rk)_test_/.test(key), 503, "Set a Stripe test-mode secret key in the server settings");
-    const Stripe = require("stripe");
-    // Serverless invocations can resume with stale Node HTTPS agent sockets.
-    // Use the SDK's supported Fetch transport on Vercel; local Node is unchanged.
-    const options = {maxNetworkRetries:2, timeout:20000};
-    if (process.env.VERCEL) options.httpClient = Stripe.createFetchHttpClient();
-    return Stripe(key, options);
+    return require("stripe")(key, {maxNetworkRetries:2, timeout:20000});
 }
 function origin() {
     const value = new URL(process.env.APP_ORIGIN || "http://localhost:5173");
@@ -65,7 +60,22 @@ function logCheckoutFailure(stage, error) {
         const networkCode = error?.detail?.cause?.code || error?.detail?.code;
         const knownNetworkCodes = ["ENOTFOUND","EAI_AGAIN","ECONNRESET","ECONNREFUSED","ETIMEDOUT","UND_ERR_CONNECT_TIMEOUT","UND_ERR_SOCKET","CERT_HAS_EXPIRED","UNABLE_TO_VERIFY_LEAF_SIGNATURE","SELF_SIGNED_CERT_IN_CHAIN","ERR_TLS_CERT_ALTNAME_INVALID"];
         const category = knownNetworkCodes.includes(networkCode) ? "stripe_connection_" + networkCode.toLowerCase() : "stripe_connection";
-        console.error("Stripe transport failure:", JSON.stringify({stage,code:category}));
+        // Log transport error identifiers only, never the underlying message,
+        // stack, request URL, headers, or original request body.
+        const transport = {stage, code:category};
+        const safeErrorCode = /^(?:[A-Z][A-Z0-9_]{1,63}|[a-z][a-z0-9_]{1,63})$/;
+        const safeErrorName = /^(?:[A-Za-z]{1,64}Error|Error|TypeError)$/;
+        for (const [field, value] of [["networkCode",networkCode],["networkName",error?.detail?.name],["causeName",error?.detail?.cause?.name]]) {
+            if (typeof value === "string" && (field === "networkCode" ? safeErrorCode.test(value) && !/^(?:sk_|rk_|pk_|whsec_|cs_|cus_|sub_|pi_)/i.test(value) : safeErrorName.test(value))) transport[field] = value;
+        }
+        const message = [error?.detail?.message,error?.detail?.cause?.message].filter(x=>typeof x==="string").join(" ");
+        if (/certificate|TLS|SSL/i.test(message)) transport.reason = "tls";
+        else if (/getaddrinfo|dns|resolve host/i.test(message)) transport.reason = "dns";
+        else if (/timeout|timed out|aborted/i.test(message)) transport.reason = "timeout";
+        else if (/refused|reset|socket hang up|closed connection/i.test(message)) transport.reason = "socket";
+        else if (/fetch failed/i.test(message)) transport.reason = "fetch_failed";
+        else if (/network.*unreachable|network.*blocked/i.test(message)) transport.reason = "network_unreachable";
+        console.error("Stripe transport failure:", JSON.stringify(transport));
         return {status:503, message:"Could not connect to Stripe. Your pending checkout was preserved.", code:category};
     }
     if (detail.type === "StripeRateLimitError" || detail.type === "StripeAPIError")
