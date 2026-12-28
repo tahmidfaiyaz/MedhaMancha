@@ -28,47 +28,112 @@ async function quote(code) {
     return promos.quote(code);
 }
 
+// Keep checkout diagnostics private to server logs. Stripe messages can contain
+// request values (including personal details), so only log structured fields.
+function logCheckoutFailure(stage, error) {
+    const detail = {stage};
+    const identifier = /^(?:[A-Za-z][A-Za-z0-9_.-]{0,79})$/;
+    for (const field of ["name", "type", "code"]) {
+        const value = error?.[field];
+        if (typeof value === "number" && Number.isSafeInteger(value)) detail[field] = value;
+        else if (typeof value === "string" && identifier.test(value) && !/^(?:sk_|rk_|pk_|whsec_|cs_|cus_|sub_|pi_)/i.test(value)) detail[field] = value;
+    }
+    if (Number.isInteger(error?.statusCode)) detail.statusCode = error.statusCode;
+    if (typeof error?.param === "string" && /^(?:[a-z_]+)(?:\[(?:[a-z_]+|[0-9]+)\]|\.[a-z_]+)*$/.test(error.param) && error.param.length <= 120) detail.param = error.param;
+    if (typeof error?.requestId === "string" && /^req_[A-Za-z0-9]{1,80}$/.test(error.requestId)) detail.requestId = error.requestId;
+    // Classify known failures without printing arbitrary Stripe error text.
+    const message = typeof error?.message === "string" ? error.message : "";
+    if (/idempotent requests can only be used|idempotency key.*same parameters/i.test(message)) detail.reason = "idempotency_parameter_mismatch";
+    else if (/payment_method_types.*no longer supported/i.test(message)) detail.reason = "payment_method_types_retired";
+    else if (/unknown parameter|unrecognized parameter/i.test(message)) detail.reason = "unknown_parameter";
+    else if (/invalid api key|no api key provided/i.test(message)) detail.reason = "invalid_api_key";
+    else if (/permission|not authorized/i.test(message)) detail.reason = "permission_denied";
+    else if (/connection|timed out|timeout/i.test(message)) detail.reason = "connection_or_timeout";
+    // Use fixed, non-sensitive categories for the authenticated caller. Keep
+    // request IDs and all other diagnostic fields in the server logs only.
+    console.error("Stripe checkout failed:", JSON.stringify(detail));
+    if (detail.reason === "idempotency_parameter_mismatch" || detail.type === "StripeIdempotencyError")
+        return {status:409, message:"Previous checkout needs review before it can be retried.", code:"checkout_conflict"};
+    if (detail.type === "StripeAuthenticationError" || detail.type === "StripePermissionError" || detail.reason === "invalid_api_key")
+        return {status:503, message:"Stripe test configuration needs attention. Contact the project team.", code:"stripe_configuration"};
+    if (detail.type === "StripeConnectionError" || detail.type === "StripeRateLimitError" || detail.type === "StripeAPIError")
+        return {status:503, message:"Stripe is temporarily unavailable. Your pending checkout was preserved.", code:"stripe_unavailable"};
+    if (detail.type === "StripeInvalidRequestError") {
+        const methods = ["payment_method_types", "allowed_payment_method_types", "excluded_payment_method_types"];
+        const field = typeof detail.param === "string" ? detail.param.split("[")[0] : "";
+        const category = methods.includes(field) || detail.reason === "payment_method_types_retired" ? "stripe_payment_method_configuration"
+            : field === "line_items" || field === "currency" ? "stripe_price_configuration"
+            : field === "customer_email" ? "stripe_customer_email"
+            : field === "success_url" || field === "cancel_url" ? "stripe_return_url"
+            : "stripe_invalid_request";
+        return {status:502, message:"Stripe rejected the checkout request. Contact the project team.", code:category};
+    }
+    return null;
+}
+
 // Reserve a single purchase before contacting Stripe. Retry the same purchase with
 // stable Stripe idempotency keys rather than opening a second subscription.
 async function checkout(user, code) {
-    const stripe = stripeClient();
-    await Purchase.init();
-    let purchase = await Purchase.findOne({userId:user._id,open:true});
-    if (!purchase) {
-        const amounts = await quote(code);
-        try {
-            purchase = await Purchase.create({userId:user._id,customerEmail:user.email,returnOrigin:origin(),baseAmount:BASE_AMOUNT,discountAmount:amounts.discountAmount,promoId:amounts.promoId,promoCode:amounts.code,currency:CURRENCY});
-        } catch (error) {
-            if (error.code !== 11000) throw error;
-            purchase = await Purchase.findOne({userId:user._id,open:true});
-            check(purchase,409,"Checkout changed. Reload and try again.");
+    let stage = "initialize_stripe";
+    try {
+        const stripe = stripeClient();
+        stage = "initialize_purchase";
+        await Purchase.init();
+        stage = "find_purchase";
+        let purchase = await Purchase.findOne({userId:user._id,open:true});
+        if (!purchase) {
+            stage = "quote";
+            const amounts = await quote(code);
+            try {
+                stage = "reserve_purchase";
+                purchase = await Purchase.create({userId:user._id,customerEmail:user.email,returnOrigin:origin(),baseAmount:BASE_AMOUNT,discountAmount:amounts.discountAmount,promoId:amounts.promoId,promoCode:amounts.code,currency:CURRENCY});
+            } catch (error) {
+                if (error.code !== 11000) throw error;
+                purchase = await Purchase.findOne({userId:user._id,open:true});
+                check(purchase,409,"Checkout changed. Reload and try again.");
+            }
         }
+        stage = "validate_purchase";
+        check(!purchase.stripeSubscriptionId && purchase.status === "pending",409,"You already have a subscription. Manage it or refresh your status.");
+        if (purchase.stripeSessionId) {
+            stage = "retrieve_session";
+            const session = await stripe.checkout.sessions.retrieve(purchase.stripeSessionId);
+            if (session.status === "open") return {url:session.url};
+            stage = "sync_session";
+            await syncSession(stripe,session);
+            check(false,409,"Previous checkout is no longer open. Refresh your subscription and try again if needed.");
+        }
+        // The Stripe idempotency retention window is at least 24 hours. Do not blindly
+        // recreate a session after a long network outage; resolve it in Stripe first.
+        check(Date.now()-purchase.createdAt.getTime()<23*3600000,409,"Checkout is unresolved. Ask your team to verify it in the Stripe test dashboard before resetting it.");
+        const metadata = {purchaseId:String(purchase._id),userId:String(purchase.userId),app:"medhamancha-module3"};
+        let coupon;
+        if (purchase.discountAmount) {
+            stage = "create_coupon";
+            coupon = await stripe.coupons.create({duration:"once",amount_off:purchase.discountAmount,currency:CURRENCY,name:purchase.promoCode,metadata},{idempotencyKey:`medha-coupon-${purchase._id}`});
+        }
+        stage = "create_session";
+        const session = await stripe.checkout.sessions.create({
+            mode:"subscription",allowed_payment_method_types: ["card"],customer_email:purchase.customerEmail,
+            client_reference_id:String(purchase.userId),metadata,subscription_data:{metadata},
+            line_items:[{quantity:1,price_data:{currency:CURRENCY,unit_amount:BASE_AMOUNT,recurring:{interval:"month"},product_data:{name:"MedhaMancha Premium"}}}],
+            ...(coupon?{discounts:[{coupon:coupon.id}]}:{}),
+            success_url:`${purchase.returnOrigin}/student/subscription?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url:`${purchase.returnOrigin}/student/subscription?checkout=cancelled`
+        },{idempotencyKey:`medha-checkout-v2-${purchase._id}`});
+        stage = "save_session";
+        await Purchase.updateOne({_id:purchase._id},{$set:{stripeSessionId:session.id}});
+        return {url:session.url};
+    } catch (error) {
+        const failure = logCheckoutFailure(stage, error);
+        if (failure) {
+            // Do not retry with a new idempotency key or discard the pending record.
+            const publicError = new Error(failure.message);
+            publicError.checkoutFailure = failure;
+            throw publicError;
+        }
+        throw error;
     }
-    check(!purchase.stripeSubscriptionId && purchase.status === "pending",409,"You already have a subscription. Manage it or refresh your status.");
-    if (purchase.stripeSessionId) {
-        const session = await stripe.checkout.sessions.retrieve(purchase.stripeSessionId);
-        if (session.status === "open") return {url:session.url};
-        await syncSession(stripe,session);
-        check(false,409,"Previous checkout is no longer open. Refresh your subscription and try again if needed.");
-    }
-    // The Stripe idempotency retention window is at least 24 hours. Do not blindly
-    // recreate a session after a long network outage; resolve it in Stripe first.
-    check(Date.now()-purchase.createdAt.getTime()<23*3600000,409,"Checkout is unresolved. Ask your team to verify it in the Stripe test dashboard before resetting it.");
-    const metadata = {purchaseId:String(purchase._id),userId:String(purchase.userId),app:"medhamancha-module3"};
-    let coupon;
-    if (purchase.discountAmount) {
-        coupon = await stripe.coupons.create({duration:"once",amount_off:purchase.discountAmount,currency:CURRENCY,name:purchase.promoCode,metadata},{idempotencyKey:`medha-coupon-${purchase._id}`});
-    }
-    const session = await stripe.checkout.sessions.create({
-        mode:"subscription",allowed_payment_method_types: ["card"],customer_email:purchase.customerEmail,
-        client_reference_id:String(purchase.userId),metadata,subscription_data:{metadata},
-        line_items:[{quantity:1,price_data:{currency:CURRENCY,unit_amount:BASE_AMOUNT,recurring:{interval:"month"},product_data:{name:"MedhaMancha Premium"}}}],
-        ...(coupon?{discounts:[{coupon:coupon.id}]}:{}),
-        success_url:`${purchase.returnOrigin}/student/subscription?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url:`${purchase.returnOrigin}/student/subscription?checkout=cancelled`
-    },{idempotencyKey:`medha-checkout-v2-${purchase._id}`});
-    await Purchase.updateOne({_id:purchase._id},{$set:{stripeSessionId:session.id}});
-    return {url:session.url};
 }
 
 // Stripe, not browser input, is the source of truth for paid invoices.
