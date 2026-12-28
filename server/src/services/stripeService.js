@@ -10,7 +10,12 @@ const {BASE_AMOUNT,CURRENCY,stripeId,subscriptionOfInvoice,periodEnd,isTerminal}
 function stripeClient() {
     const key = process.env.STRIPE_SECRET_KEY || "";
     check(/^(sk|rk)_test_/.test(key), 503, "Set a Stripe test-mode secret key in the server settings");
-    return require("stripe")(key, {maxNetworkRetries:2, timeout:20000});
+    const Stripe = require("stripe");
+    // Serverless invocations can resume with stale Node HTTPS agent sockets.
+    // Use the SDK's supported Fetch transport on Vercel; local Node is unchanged.
+    const options = {maxNetworkRetries:2, timeout:20000};
+    if (process.env.VERCEL) options.httpClient = Stripe.createFetchHttpClient();
+    return Stripe(key, options);
 }
 function origin() {
     const value = new URL(process.env.APP_ORIGIN || "http://localhost:5173");
@@ -56,8 +61,15 @@ function logCheckoutFailure(stage, error) {
         return {status:409, message:"Previous checkout needs review before it can be retried.", code:"checkout_conflict"};
     if (detail.type === "StripeAuthenticationError" || detail.type === "StripePermissionError" || detail.reason === "invalid_api_key")
         return {status:503, message:"Stripe test configuration needs attention. Contact the project team.", code:"stripe_configuration"};
-    if (detail.type === "StripeConnectionError" || detail.type === "StripeRateLimitError" || detail.type === "StripeAPIError")
-        return {status:503, message:"Stripe is temporarily unavailable. Your pending checkout was preserved.", code:"stripe_unavailable"};
+    if (detail.type === "StripeConnectionError") {
+        const networkCode = error?.detail?.cause?.code || error?.detail?.code;
+        const knownNetworkCodes = ["ENOTFOUND","EAI_AGAIN","ECONNRESET","ECONNREFUSED","ETIMEDOUT","UND_ERR_CONNECT_TIMEOUT","UND_ERR_SOCKET","CERT_HAS_EXPIRED","UNABLE_TO_VERIFY_LEAF_SIGNATURE","SELF_SIGNED_CERT_IN_CHAIN","ERR_TLS_CERT_ALTNAME_INVALID"];
+        const category = knownNetworkCodes.includes(networkCode) ? "stripe_connection_" + networkCode.toLowerCase() : "stripe_connection";
+        console.error("Stripe transport failure:", JSON.stringify({stage,code:category}));
+        return {status:503, message:"Could not connect to Stripe. Your pending checkout was preserved.", code:category};
+    }
+    if (detail.type === "StripeRateLimitError" || detail.type === "StripeAPIError")
+        return {status:503, message:"Stripe is temporarily unavailable. Your pending checkout was preserved.", code:detail.type === "StripeRateLimitError" ? "stripe_rate_limit" : "stripe_api_unavailable"};
     if (detail.type === "StripeInvalidRequestError") {
         const methods = ["payment_method_types", "allowed_payment_method_types", "excluded_payment_method_types"];
         const field = typeof detail.param === "string" ? detail.param.split("[")[0] : "";
