@@ -14,7 +14,15 @@ async function overview(userId) {
 }
 const me=route(async(req,res)=>ok(res,await overview(req.user._id)));
 const preview=route(async(req,res)=>ok(res,await billing.quote(req.body.code)));
-const checkout=route(async(req,res)=>ok(res,await billing.checkout(req.user,req.body.code)));
+const checkout=route(async(req,res)=>{
+    try {
+        return ok(res,await billing.checkout(req.user,req.body.code));
+    } catch(error) {
+        const failure=error.checkoutFailure;
+        if (failure) return res.status(failure.status).json({success:false,message:failure.message,code:failure.code});
+        throw error;
+    }
+});
 const confirm=route(async(req,res)=>{await billing.confirm(req.user._id,req.body.sessionId);ok(res,await overview(req.user._id));});
 const refresh=route(async(req,res)=>{await billing.refresh(req.user._id);ok(res,await overview(req.user._id));});
 const cancelPending=route(async(req,res)=>{await billing.cancelPending(req.user._id);ok(res,await overview(req.user._id));});
