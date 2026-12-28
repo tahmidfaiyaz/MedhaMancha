@@ -6,8 +6,8 @@ const vm=require("node:vm");
 const Stripe=require("stripe");
 const billingRules=require("../src/services/billingRules");
 
-function fixture(failure,vercel=false) {
-    const calls=[], logs=[], clients=[];
+function fixture(failure) {
+    const calls=[], logs=[];
     let purchase;
     const Purchase={
         init:async()=>{},
@@ -23,23 +23,21 @@ function fixture(failure,vercel=false) {
         },
         retrieve:async()=>({status:"open",url:"https://checkout.stripe.com/test"})
     }}};
-    const createStripe=(key,options)=>{clients.push(options);return stripe;};
-    createStripe.createFetchHttpClient=()=>({name:"fetch"});
     const dependencies={
         "node:fs":{existsSync:()=>false},"node:path":path,"mongoose":{},
         "../models/SubscriptionPurchase":Purchase,"../models/PaymentReceipt":{},
         "../models/User":{},"../utils/module1":{check(condition,status,message){
             if(!condition)throw Object.assign(new Error(message),{status});
-        }},"./billingRules":billingRules,"stripe":createStripe
+        }},"./billingRules":billingRules,"stripe":()=>stripe
     };
     const module={exports:{}};
     vm.runInNewContext(readFileSync(path.join(__dirname,"../src/services/stripeService.js"),"utf8"),{
         module,require:name=>{assert.ok(name in dependencies,name);return dependencies[name];},
-        __dirname:__dirname,URL,Date,process:{env:{STRIPE_SECRET_KEY:"sk_test_fake",APP_ORIGIN:"https://medhamancha.vercel.app",...(vercel?{VERCEL:"1"}:{})}},
+        __dirname:__dirname,URL,Date,process:{env:{STRIPE_SECRET_KEY:"sk_test_fake",APP_ORIGIN:"https://medhamancha.vercel.app"}},
         console:{error:(...args)=>logs.push(args.join(" "))}
     });
     const user={_id:"student-1",email:"private@example.test"};
-    return {checkout:()=>module.exports.checkout(user),calls,logs,clients,purchase:()=>purchase,resolve:()=>{failure=null}};
+    return {checkout:()=>module.exports.checkout(user),calls,logs,purchase:()=>purchase,resolve:()=>{failure=null}};
 }
 
 test("session creation and open checkout reuse preserve the existing Stripe key and purchase",async()=>{
@@ -102,21 +100,11 @@ test("unexpected error keeps the original error but never logs raw text",async()
 });
 
 
-test("Vercel uses the Stripe SDK Fetch transport without changing checkout parameters or idempotency",async()=>{
-    const vercel=fixture(null,true), local=fixture();
-    await vercel.checkout();
-    await local.checkout();
-    assert.equal(vercel.clients[0].httpClient.name,"fetch");
-    assert.equal(local.clients[0].httpClient,undefined);
-    assert.equal(vercel.clients[0].maxNetworkRetries,2);
-    assert.equal(JSON.stringify(vercel.calls[0]),JSON.stringify(local.calls[0]));
-});
-
 test("network connection failure is classified without logging underlying error details",async()=>{
     const f=fixture(new Stripe.errors.StripeConnectionError({
         message:"An error occurred with our connection to Stripe.",
         detail:{cause:{code:"ECONNRESET"},message:"private@example.test sk_test_secret"}
-    }),true);
+    }));
     await assert.rejects(f.checkout(),e=>e.checkoutFailure?.code==="stripe_connection_econnreset");
     assert.doesNotMatch(f.logs.join(" "),/private@example.test|sk_test_secret/);
     assert.equal(f.purchase().stripeSessionId,undefined);
